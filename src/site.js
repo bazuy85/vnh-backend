@@ -51,6 +51,19 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr
 .doc{background:#fff;border:1px solid #eee;border-radius:12px;padding:8px 24px 24px;margin:24px 0}
 .steps{counter-reset:s;list-style:none;padding:0}.steps li{counter-increment:s;background:#fff;border:1px solid #eee;border-radius:10px;padding:12px 16px 12px 52px;margin:10px 0;position:relative}
 .steps li:before{content:counter(s);position:absolute;left:14px;top:10px;width:26px;height:26px;border-radius:50%;background:#c2410c;color:#fff;text-align:center;line-height:26px;font-weight:700}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}
+@media(max-width:720px){.demo{grid-template-columns:1fr}}
+.dcol{background:#fff;border:1px solid #eee;border-radius:12px;padding:18px}
+.dcol h3{margin:0 0 4px}.dcol .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#c2410c;border-radius:20px;padding:2px 10px;margin-bottom:8px}
+.dcol.cand .tag{background:#0f766e}
+.dstep{display:flex;gap:10px;margin:12px 0}.dn{flex:0 0 26px;height:26px;border-radius:50%;background:#fff3e8;color:#c2410c;font-weight:700;text-align:center;line-height:26px;font-size:14px}
+.cand .dn{background:#e6f6f4;color:#0f766e}
+.dstep b{display:block}.dstep small{color:#666}
+.chat{background:#f4f1ec;border-radius:10px;padding:10px;margin-top:6px;font-size:14px}
+.bub{background:#fff;border-radius:10px;padding:7px 11px;margin:5px 40px 5px 0}
+.bub.me{background:#ffe9d6;margin:5px 0 5px 40px;text-align:right}
+.cand .bub.me{background:#d5f0ec}
+.note{font-size:13px;color:#666}
 `;
 
 function layout(title, body, desc) {
@@ -84,6 +97,29 @@ const PAGES = {
 <li><strong>Ứng viên</strong> đăng ký hồ sơ qua Zalo. Hệ thống gợi ý ứng viên phù hợp với quán.</li>
 <li><strong>Chủ quán</strong> chọn mở liên lạc với ứng viên và hẹn phỏng vấn trực tiếp.</li>
 </ol></section>
+<section><h2>Demo: dịch vụ hoạt động thế nào</h2>
+<p class="note">Minh hoạ luồng sử dụng thực tế trên Zalo của chủ quán (trái) và ứng viên (phải). Hai bên chạy song song trên cùng một nền tảng.</p>
+<div class="demo">
+<div class="dcol"><span class="tag">CHỦ QUÁN</span><h3>Tìm nhân viên cho quán</h3>
+<div class="dstep"><div class="dn">1</div><div><b>Nhắn Zalo cho ${BRAND}</b><small>Không cần cài app, mở Zalo là dùng.</small>
+<div class="chat"><div class="bub me">Mình muốn tuyển phục vụ</div><div class="bub">Chào bạn! Cho mình biết vị trí, mức lương và địa chỉ quán nhé.</div></div></div></div>
+<div class="dstep"><div class="dn">2</div><div><b>Đăng tin tuyển dụng: 50.000đ / tin</b><small>Tin hiển thị 14 ngày. Hệ thống gửi xác nhận đăng tin.</small></div></div>
+<div class="dstep"><div class="dn">3</div><div><b>Nhận gợi ý ứng viên phù hợp</b><small>Xếp theo độ phù hợp (%) và khoảng cách (km) đến quán.</small>
+<div class="chat"><div class="bub">Ứng viên mới: Nguyễn Văn A, phù hợp 92%, cách quán 1,5 km.</div></div></div></div>
+<div class="dstep"><div class="dn">4</div><div><b>Mở liên lạc: 10.000đ / lần</b><small>Chỉ trả phí khi bạn chọn mở liên lạc với ứng viên.</small></div></div>
+<div class="dstep"><div class="dn">5</div><div><b>Hẹn phỏng vấn trực tiếp</b><small>Hai bên nhận tin xác nhận lịch phỏng vấn.</small></div></div>
+</div>
+<div class="dcol cand"><span class="tag">ỨNG VIÊN</span><h3>Tìm việc gần nhà</h3>
+<div class="dstep"><div class="dn">1</div><div><b>Nhắn Zalo cho ${BRAND}</b><small>Miễn phí cho ứng viên.</small>
+<div class="chat"><div class="bub me">Mình cần tìm việc phục vụ quán ăn</div><div class="bub">Chào bạn! Bạn muốn làm vị trí nào, ở khu vực nào?</div></div></div></div>
+<div class="dstep"><div class="dn">2</div><div><b>Đăng ký hồ sơ</b><small>Vị trí, khu vực, thời gian làm việc. Nhận tin xác nhận đã tiếp nhận hồ sơ.</small></div></div>
+<div class="dstep"><div class="dn">3</div><div><b>Được giới thiệu đến quán phù hợp</b><small>Quán gần nhà, đúng vị trí bạn tìm.</small>
+<div class="chat"><div class="bub">Bạn được giới thiệu đến quán Bò tơ quán Mộc, vị trí phục vụ.</div></div></div></div>
+<div class="dstep"><div class="dn">4</div><div><b>Phỏng vấn tại quán</b><small>Nhận nhắc lịch: địa chỉ và giờ gặp.</small></div></div>
+<div class="dstep"><div class="dn">5</div><div><b>Cập nhật kết quả</b><small>Sau 3 ngày và 7 ngày, xác nhận đã liên hệ hoặc nhận việc chưa.</small></div></div>
+</div>
+</div>
+<p class="note">Tên quán, tên ứng viên và số liệu trong demo chỉ là ví dụ minh hoạ.</p></section>
 <section><h2>Dịch vụ và giá</h2>${productCards()}<p>Tất cả giá tính bằng Việt Nam đồng (VNĐ). Xem chi tiết tại <a href="/bang-gia">Bảng giá</a>.</p></section>`),
 
   '/bang-gia': () => layout('Bảng giá dịch vụ', `
