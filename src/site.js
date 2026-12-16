@@ -98,28 +98,10 @@ const PAGES = {
 <li><strong>Chủ quán</strong> chọn mở liên lạc với ứng viên và hẹn phỏng vấn trực tiếp.</li>
 </ol></section>
 <section><h2>Demo: dịch vụ hoạt động thế nào</h2>
-<p class="note">Minh hoạ luồng sử dụng thực tế trên Zalo của chủ quán (trái) và ứng viên (phải). Hai bên chạy song song trên cùng một nền tảng.</p>
-<div class="demo">
-<div class="dcol"><span class="tag">CHỦ QUÁN</span><h3>Tìm nhân viên cho quán</h3>
-<div class="dstep"><div class="dn">1</div><div><b>Nhắn Zalo cho ${BRAND}</b><small>Không cần cài app, mở Zalo là dùng.</small>
-<div class="chat"><div class="bub me">Mình muốn tuyển phục vụ</div><div class="bub">Chào bạn! Cho mình biết vị trí, mức lương và địa chỉ quán nhé.</div></div></div></div>
-<div class="dstep"><div class="dn">2</div><div><b>Đăng tin tuyển dụng: 50.000đ / tin</b><small>Tin hiển thị 14 ngày. Hệ thống gửi xác nhận đăng tin.</small></div></div>
-<div class="dstep"><div class="dn">3</div><div><b>Nhận gợi ý ứng viên phù hợp</b><small>Xếp theo độ phù hợp (%) và khoảng cách (km) đến quán.</small>
-<div class="chat"><div class="bub">Ứng viên mới: Nguyễn Văn A, phù hợp 92%, cách quán 1,5 km.</div></div></div></div>
-<div class="dstep"><div class="dn">4</div><div><b>Mở liên lạc: 10.000đ / lần</b><small>Chỉ trả phí khi bạn chọn mở liên lạc với ứng viên.</small></div></div>
-<div class="dstep"><div class="dn">5</div><div><b>Hẹn phỏng vấn trực tiếp</b><small>Hai bên nhận tin xác nhận lịch phỏng vấn.</small></div></div>
-</div>
-<div class="dcol cand"><span class="tag">ỨNG VIÊN</span><h3>Tìm việc gần nhà</h3>
-<div class="dstep"><div class="dn">1</div><div><b>Nhắn Zalo cho ${BRAND}</b><small>Miễn phí cho ứng viên.</small>
-<div class="chat"><div class="bub me">Mình cần tìm việc phục vụ quán ăn</div><div class="bub">Chào bạn! Bạn muốn làm vị trí nào, ở khu vực nào?</div></div></div></div>
-<div class="dstep"><div class="dn">2</div><div><b>Đăng ký hồ sơ</b><small>Vị trí, khu vực, thời gian làm việc. Nhận tin xác nhận đã tiếp nhận hồ sơ.</small></div></div>
-<div class="dstep"><div class="dn">3</div><div><b>Được giới thiệu đến quán phù hợp</b><small>Quán gần nhà, đúng vị trí bạn tìm.</small>
-<div class="chat"><div class="bub">Bạn được giới thiệu đến quán Bò tơ quán Mộc, vị trí phục vụ.</div></div></div></div>
-<div class="dstep"><div class="dn">4</div><div><b>Phỏng vấn tại quán</b><small>Nhận nhắc lịch: địa chỉ và giờ gặp.</small></div></div>
-<div class="dstep"><div class="dn">5</div><div><b>Cập nhật kết quả</b><small>Sau 3 ngày và 7 ngày, xác nhận đã liên hệ hoặc nhận việc chưa.</small></div></div>
-</div>
-</div>
-<p class="note">Tên quán, tên ứng viên và số liệu trong demo chỉ là ví dụ minh hoạ.</p></section>
+<p class="note">Video minh hoạ luồng sử dụng thực tế trên Zalo: chủ quán (trái) và ứng viên (phải) chạy song song trên cùng một nền tảng.</p>
+<video controls preload="metadata" playsinline style="width:100%;max-width:960px;border-radius:12px;border:1px solid #eee;background:#faf8f5;display:block;margin:12px 0"><source src="/assets/demo.mp4" type="video/mp4">Trình duyệt của bạn không hỗ trợ video.</video>
+<p class="note">Tên quán, tên ứng viên và số liệu trong video chỉ là ví dụ minh hoạ.</p></section>
+
 <section><h2>Dịch vụ và giá</h2>${productCards()}<p>Tất cả giá tính bằng Việt Nam đồng (VNĐ). Xem chi tiết tại <a href="/bang-gia">Bảng giá</a>.</p></section>`),
 
   '/bang-gia': () => layout('Bảng giá dịch vụ', `
@@ -166,6 +148,7 @@ const SVG = {
 };
 
 module.exports = function mountSite(app) {
+  app.get('/assets/demo.mp4', (req, res) => res.sendFile(require('path').join(__dirname, 'public', 'demo.mp4')));
   Object.keys(PAGES).forEach(path => {
     app.get(path, (req, res) => res.type('html').send(PAGES[path]()));
   });
