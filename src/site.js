@@ -99,7 +99,7 @@ const PAGES = {
 </ol></section>
 <section><h2>Demo: dịch vụ hoạt động thế nào</h2>
 <p class="note">Video minh hoạ luồng sử dụng thực tế trên Zalo: chủ quán (trái) và ứng viên (phải) chạy song song trên cùng một nền tảng.</p>
-<video controls preload="metadata" playsinline style="width:100%;max-width:960px;border-radius:12px;border:1px solid #eee;background:#faf8f5;display:block;margin:12px 0"><source src="/assets/demo.mp4" type="video/mp4">Trình duyệt của bạn không hỗ trợ video.</video>
+<video controls preload="metadata" playsinline style="width:100%;max-width:960px;border-radius:12px;border:1px solid #eee;background:#faf8f5;display:block;margin:12px 0"><source src="/assets/demo.mp4?v=2" type="video/mp4">Trình duyệt của bạn không hỗ trợ video.</video>
 <p class="note">Tên quán, tên ứng viên và số liệu trong video chỉ là ví dụ minh hoạ.</p></section>
 
 <section><h2>Dịch vụ và giá</h2>${productCards()}<p>Tất cả giá tính bằng Việt Nam đồng (VNĐ). Xem chi tiết tại <a href="/bang-gia">Bảng giá</a>.</p></section>`),
@@ -148,7 +148,7 @@ const SVG = {
 };
 
 module.exports = function mountSite(app) {
-  app.get('/assets/demo.mp4', (req, res) => res.sendFile(require('path').join(__dirname, 'public', 'demo.mp4')));
+  app.get('/assets/demo.mp4', (req, res) => res.sendFile(require('path').join(__dirname, 'public', 'demo 1.mp4')));
   Object.keys(PAGES).forEach(path => {
     app.get(path, (req, res) => res.type('html').send(PAGES[path]()));
   });
