@@ -3,7 +3,7 @@
 const BRAND = 'Việc Nhà Hàng';
 const OWNER = 'BANH MI PEPPA';
 const ADDRESS = 'TM110 tầng 1 Toà Amber Riverside, số 15 ngõ 622 Minh Khai, Vĩnh Tuy, Hà Nội';
-const EMAIL = 'viecnhahang.vn@gmail.com';
+const EMAIL = 'viecnhahanghn@gmail.com';
 const PHONE = '0936311319';
 const OA_URL = 'https://oa.zalo.me/3688200245331976232';
 const UPDATED = '16/12/2026';
