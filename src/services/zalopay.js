@@ -14,9 +14,11 @@ const ZALOPAY_CONFIG = {
     || 'https://vnh-backend-production.up.railway.app/webhook/zalopay',
 };
 
+// Giá niêm yết, phải khớp với viecnhahang.vn/bang-gia.
+// Cố ý không đọc biến môi trường để giá trên web và giá thu thực tế không lệch nhau.
 const PRICES = {
-  post_job:         parseInt(process.env.PRICE_POST_JOB || '50000'),
-  unlock_candidate: parseInt(process.env.PRICE_UNLOCK   || '20000'),
+  post_job:         50000, // 1 vị trí tuyển, hiển thị 14 ngày
+  unlock_candidate: 20000, // 1 lần mở liên lạc ứng viên
 };
 
 async function createOrder({ shopId, zaloId, orderType, refId, description }) {
