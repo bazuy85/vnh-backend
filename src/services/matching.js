@@ -110,7 +110,7 @@ async function existingMatchKeys(jobIds) {
 
 async function createMatch(user, job, ev) {
   const { data, error } = await supabase.from('matches').upsert({
-    user_id: String(user.id), job_post_id: job.id, score: ev.score, score_breakdown: ev.breakdown,
+    user_id: user.id, job_post_id: job.id, shop_id: job.shop_id, score: ev.score, score_breakdown: ev.breakdown,
     distance_km: ev.distance_km, status: 'notified', notified_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id,job_post_id' }).select().single();

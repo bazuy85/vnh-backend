@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS matches (
   UNIQUE (user_id, job_post_id)
 );
 -- status: notified → interested | declined → interviewed → unlocked | rejected
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS score_breakdown JSONB;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS distance_km   NUMERIC;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS interview     JSONB NOT NULL DEFAULT '{}';
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS reject_reason TEXT;
@@ -91,3 +92,22 @@ ALTER TABLE unlock_transactions ADD COLUMN IF NOT EXISTS user_followup_sent BOOL
 ALTER TABLE unlock_transactions ADD COLUMN IF NOT EXISTS shop_result        TEXT;  -- hired | not_hired | not_contacted
 ALTER TABLE unlock_transactions ADD COLUMN IF NOT EXISTS user_result        TEXT;  -- hired | not_hired
 CREATE INDEX IF NOT EXISTS idx_unlock_followup ON unlock_transactions (status, followup_due);
+
+-- ---------- Nới các ràng buộc cũ cho giá trị mới của v5 ----------
+-- (bảng cũ chỉ nhận trạng thái/loại hình của bản đầu; giữ cả giá trị cũ)
+ALTER TABLE job_posts DROP CONSTRAINT IF EXISTS job_posts_status_check;
+ALTER TABLE job_posts ADD CONSTRAINT job_posts_status_check CHECK (status IN
+  ('open','filled','closed','paused','pending_payment','active','expired','cancelled'));
+ALTER TABLE job_posts DROP CONSTRAINT IF EXISTS job_posts_shift_check;  -- shift giờ lưu nhiều ca, vd "gay,toi"
+
+ALTER TABLE matches DROP CONSTRAINT IF EXISTS matches_status_check;
+ALTER TABLE matches ADD CONSTRAINT matches_status_check CHECK (status IN
+  ('pending','sent','viewed','accepted','rejected','notified','interested','declined','interviewed','unlocked'));
+
+ALTER TABLE shops DROP CONSTRAINT IF EXISTS shops_type_check;
+ALTER TABLE shops ADD CONSTRAINT shops_type_check CHECK (type IN
+  ('restaurant','cafe','bar','fastfood','other','nhau','quan_an','lau_nuong','buffet'));
+
+-- Dịch vụ chỉ ở Hà Nội
+ALTER TABLE users ALTER COLUMN city SET DEFAULT 'Hà Nội';
+ALTER TABLE shops ALTER COLUMN city SET DEFAULT 'Hà Nội';
