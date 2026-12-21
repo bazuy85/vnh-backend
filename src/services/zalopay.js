@@ -16,7 +16,7 @@ const ZALOPAY_CONFIG = {
 
 const PRICES = {
   post_job:         parseInt(process.env.PRICE_POST_JOB || '50000'),
-  unlock_candidate: parseInt(process.env.PRICE_UNLOCK   || '500000'),
+  unlock_candidate: parseInt(process.env.PRICE_UNLOCK   || '20000'),
 };
 
 async function createOrder({ shopId, zaloId, orderType, refId, description }) {
