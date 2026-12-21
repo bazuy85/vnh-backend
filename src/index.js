@@ -100,8 +100,12 @@ app.listen(PORT, () => {
   // Khởi động cron theo dõi 7 ngày
   const { startTrackingCron } = require('./services/tracking');
   startTrackingCron();
-   const { startKeepAliveCron } = require('./services/tracking');
+  const { startKeepAliveCron } = require('./services/tracking');
   startKeepAliveCron();
+
+  // Hỏi kết quả sau 2 ngày kể từ khi quán mở liên lạc ứng viên
+  const { startFollowupCron } = require('./flows/match-flow');
+  startFollowupCron();
 });
 
 module.exports = app;

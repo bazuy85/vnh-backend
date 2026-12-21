@@ -1,83 +1,72 @@
 // ============================================================
-// VIỆC NHÀ HÀNG — Shop Payment Flows
+// VIỆC NHÀ HÀNG — Thanh toán của chủ quán (ZaloPay)
+//   • Đăng tin: 50.000đ × số vị trí, 1 đơn cho cả tin (post_group_id)
+//   • Mở liên lạc ứng viên: 20.000đ / lần (theo match)
 // ============================================================
 const supabase = require('../db/supabase');
 const logger   = require('../utils/logger');
 const { createOrder, verifyCallback, PRICES } = require('../services/zalopay');
-const { sendText, sendButtons } = require('../services/zalo');
+const { sendText } = require('../services/zalo');
 
-async function initiateJobPostPayment(zaloId, shopId, jobPostId) {
+const vnd = v => v.toLocaleString('vi-VN') + 'đ';
+
+async function initiateJobPostPayment(zaloId, shopId, groupId, positionCount) {
   const order = await createOrder({
     shopId, zaloId,
     orderType: 'post_job',
-    refId: jobPostId,
-    description: 'Việc Nhà Hàng - Đăng tin tuyển dụng',
+    refId: groupId,
+    quantity: positionCount,
+    description: `Việc Nhà Hàng - Đăng tin tuyển dụng (${positionCount} vị trí)`,
   });
 
   if (!order) {
-    await sendText(zaloId, '❌ Có lỗi xảy ra khi tạo thanh toán. Vui lòng thử lại sau.');
-    return;
+    await sendText(zaloId, '❌ Có lỗi khi tạo thanh toán. Anh/chị gõ "thanh toán" để thử lại giúp em nhé.');
+    return null;
   }
 
-  await supabase
-    .from('job_posts')
+  await supabase.from('job_posts')
     .update({ payment_trans_id: order.app_trans_id, payment_status: 'pending' })
-    .eq('id', jobPostId);
-
-  const amount = PRICES.post_job.toLocaleString('vi-VN');
+    .eq('post_group_id', groupId);
 
   await sendText(zaloId,
-    `💳 Thanh toán phí đăng tin\n\nSố tiền: ${amount}đ\nNội dung: Đăng tin tuyển dụng - Việc Nhà Hàng\n\nBấm nút bên dưới để thanh toán qua ZaloPay:`
-  );
-  await sendButtons(zaloId, 'Thanh toán ngay:', [
-    { title: `💳 Thanh toán ${amount}đ`, payload: order.order_url },
-  ]);
+    `💳 Thanh toán phí đăng tin qua ZaloPay\n\n` +
+    `Số tiền: ${vnd(order.amount)} (${positionCount} vị trí × ${vnd(PRICES.post_job)})\n` +
+    `Tin hiển thị 14 ngày, hệ thống tự tìm ứng viên quanh từng cơ sở.\n\n` +
+    `Bấm vào link để thanh toán:\n${order.order_url}`);
 
-  logger.info('Job post payment initiated', { shopId, jobPostId, trans_id: order.app_trans_id });
+  logger.info('Job post payment initiated', { shopId, groupId, positionCount, trans_id: order.app_trans_id });
+  return order;
 }
 
-async function initiateUnlockPayment(zaloId, shopId, userId) {
-  const { data: candidate } = await supabase
-    .from('users')
-    .select('id, display_name, role, district')
-    .eq('id', userId)
-    .single();
+async function initiateUnlockPayment(zaloId, shopId, matchId) {
+  const { data: match } = await supabase.from('matches').select('id, user_id, status').eq('id', matchId).single();
+  if (!match) return sendText(zaloId, '❌ Không tìm thấy hồ sơ ứng viên này.');
 
-  if (!candidate) {
-    await sendText(zaloId, '❌ Không tìm thấy thông tin ứng viên.');
-    return;
+  const { data: paid } = await supabase.from('unlock_transactions')
+    .select('id').eq('match_id', matchId).eq('status', 'paid').maybeSingle();
+  if (paid) {
+    const { data: user } = await supabase.from('users').select('name, phone').eq('id', match.user_id).single();
+    return sendText(zaloId, `Anh/chị đã mở thông tin ứng viên này rồi ạ:\n👤 ${user?.name || 'Ứng viên'}\n📞 ${user?.phone || 'Chưa có số'}`);
   }
 
   const order = await createOrder({
     shopId, zaloId,
     orderType: 'unlock_candidate',
-    refId: userId,
-    description: `Việc Nhà Hàng - Mở khóa ứng viên ${candidate.display_name || ''}`,
+    refId: matchId,
+    description: 'Việc Nhà Hàng - Mở liên lạc ứng viên',
   });
-
-  if (!order) {
-    await sendText(zaloId, '❌ Có lỗi xảy ra khi tạo thanh toán. Vui lòng thử lại sau.');
-    return;
-  }
+  if (!order) return sendText(zaloId, '❌ Có lỗi khi tạo thanh toán. Anh/chị thử lại sau giúp em nhé.');
 
   await supabase.from('unlock_transactions').insert({
-    shop_id: shopId, user_id: userId,
-    trans_id: order.app_trans_id,
-    amount: PRICES.unlock_candidate,
-    status: 'pending',
-    created_at: new Date().toISOString(),
+    shop_id: shopId, user_id: match.user_id, match_id: matchId,
+    trans_id: order.app_trans_id, amount: order.amount,
+    status: 'pending', created_at: new Date().toISOString(),
   });
 
-  const amount = PRICES.unlock_candidate.toLocaleString('vi-VN');
-
   await sendText(zaloId,
-    `🔓 Mở khóa thông tin ứng viên\n\nỨng viên: ${candidate.display_name || 'N/A'} | ${candidate.role || ''} | ${candidate.district || ''}\n\nPhí mở khóa: ${amount}đ\n(Bao gồm: SĐT, Zalo ID để liên hệ trực tiếp)\n\nBấm nút bên dưới để thanh toán:`
-  );
-  await sendButtons(zaloId, 'Thanh toán ngay:', [
-    { title: `🔓 Mở khóa ${amount}đ`, payload: order.order_url },
-  ]);
-
-  logger.info('Unlock payment initiated', { shopId, userId, trans_id: order.app_trans_id });
+    `🔓 Mở liên lạc ứng viên\n\nPhí: ${vnd(order.amount)}. Bao gồm tên đầy đủ và số điện thoại để anh/chị chủ động liên hệ.\n\n` +
+    `Bấm vào link để thanh toán qua ZaloPay:\n${order.order_url}`);
+  logger.info('Unlock payment initiated', { shopId, matchId, trans_id: order.app_trans_id });
 }
 
 async function handleZaloPayCallback(req, res) {
@@ -99,64 +88,47 @@ async function handleZaloPayCallback(req, res) {
   const { shopId, zaloId, orderType, refId } = embed;
   logger.info('ZaloPay callback received', { app_trans_id, orderType });
 
-  if (orderType === 'post_job') {
-    await activateJobPost(zaloId, shopId, refId, zp_trans_id);
-  } else if (orderType === 'unlock_candidate') {
-    await deliverCandidateInfo(zaloId, shopId, refId, app_trans_id, zp_trans_id);
+  try {
+    if (orderType === 'post_job') await activateJobPost(zaloId, shopId, refId, zp_trans_id);
+    else if (orderType === 'unlock_candidate') await deliverCandidateInfo(zaloId, refId, app_trans_id, zp_trans_id);
+  } catch (err) {
+    logger.error('ZaloPay callback handling failed', { app_trans_id, error: err.message });
   }
 
   res.json({ return_code: 1, return_message: 'success' });
 }
 
-async function activateJobPost(zaloId, shopId, jobPostId, zpTransId) {
-  await supabase
-    .from('job_posts')
+async function activateJobPost(zaloId, shopId, groupId, zpTransId) {
+  const now = new Date();
+  const expires = new Date(now.getTime() + 14 * 24 * 3600 * 1000);
+  const { data: jobs } = await supabase.from('job_posts')
     .update({
-      payment_status: 'paid',
-      payment_zp_id: zpTransId,
-      status: 'active',
-      activated_at: new Date().toISOString(),
+      payment_status: 'paid', payment_zp_id: String(zpTransId), status: 'active',
+      activated_at: now.toISOString(), expires_at: expires.toISOString(),
     })
-    .eq('id', jobPostId);
+    .eq('post_group_id', groupId)
+    .select('id');
 
+  const { clearSession } = require('../services/session');
+  await clearSession(zaloId);
   await sendText(zaloId,
-    `✅ Thanh toán thành công!\n\nTin tuyển dụng của anh/chị đã được đăng lên hệ thống.\n\nChúng tôi sẽ bắt đầu ghép ứng viên phù hợp và thông báo cho anh/chị trong 24 giờ. 🎯`
-  );
-  logger.info('Job post activated', { jobPostId, shopId, zpTransId });
+    `Tin đã kích hoạt ✅ (hiển thị đến ${expires.toLocaleDateString('vi-VN')})\n\n` +
+    `Hệ thống đang tìm ứng viên phù hợp quanh các cơ sở của quán. Khi có hồ sơ, em sẽ gửi thẻ tóm tắt để anh/chị xem trước.\n\n` +
+    `Anh/chị không cần làm gì thêm 😊`);
+  logger.info('Job post activated', { groupId, shopId, zpTransId, positions: jobs?.length });
+
+  const ids = (jobs || []).map(j => j.id);
+  if (ids.length) await require('../services/matching').matchNewJobs(ids);
 }
 
-async function deliverCandidateInfo(zaloId, shopId, userId, transId, zpTransId) {
-  await supabase
-    .from('unlock_transactions')
-    .update({ status: 'paid', zp_trans_id: zpTransId, paid_at: new Date().toISOString() })
-    .eq('trans_id', transId);
-
-  const { data: user } = await supabase
-    .from('users')
-    .select('display_name, phone, zalo_id, role, district, interview_score, interview_role')
-    .eq('id', userId)
+async function deliverCandidateInfo(zaloId, matchId, transId, zpTransId) {
+  const { data: tx } = await supabase.from('unlock_transactions')
+    .update({ status: 'paid', zp_trans_id: String(zpTransId), paid_at: new Date().toISOString() })
+    .eq('trans_id', transId)
+    .select('id')
     .single();
-
-  if (!user) {
-    await sendText(zaloId, '❌ Không lấy được thông tin ứng viên. Liên hệ support.');
-    return;
-  }
-
-  const scoreText = user.interview_score
-    ? `\n📊 Điểm phỏng vấn: ${user.interview_score}/100 (${user.interview_role || ''})`
-    : '';
-
-  await sendText(zaloId,
-    `🔓 Thông tin ứng viên đã mở khóa:\n\n` +
-    `👤 Họ tên: ${user.display_name || 'N/A'}\n` +
-    `📱 SĐT: ${user.phone || 'N/A'}\n` +
-    `💬 Zalo: ${user.zalo_id}\n` +
-    `🍽️ Vị trí: ${user.role || 'N/A'}\n` +
-    `📍 Khu vực: ${user.district || 'N/A'}` +
-    scoreText +
-    `\n\nBạn có thể liên hệ trực tiếp qua SĐT hoặc Zalo nhé! 🤝`
-  );
-  logger.info('Candidate info delivered', { shopId, userId, transId });
+  await require('./match-flow').onUnlocked(matchId, tx?.id);
+  logger.info('Candidate info delivered', { matchId, transId });
 }
 
 module.exports = { initiateJobPostPayment, initiateUnlockPayment, handleZaloPayCallback };

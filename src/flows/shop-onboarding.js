@@ -1,66 +1,35 @@
 // ============================================================
-// Flow chủ quán — Onboarding profile + Đăng tin tuyển dụng
-// Schema: users (zalo_id, role='shop_owner', name, onboarding_completed)
-//         shops (owner_id -> users.id, name, address, district,
-//                type, zalo_id, onboarding_completed)
-//         job_posts (shop_id, role, salary_min, salary_max,
-//                    shift, requirements, status)
+// Flow chủ quán (v5) — Hồ sơ quán + Tin tuyển nhiều vị trí
+//
+// Hồ sơ quán khai 1 lần: tên, loại hình, các cơ sở ở Hà Nội,
+// người phụ trách tuyển, SĐT liên hệ.
+// Tin tuyển: một hoặc nhiều vị trí; mỗi vị trí có số lượng, hình thức, ca,
+// giờ, ngày nghỉ, lương, thu nhập thêm, quyền lợi, yêu cầu, ngày cần người.
+// Phí 50.000đ mỗi vị trí, thanh toán 1 lần cho cả tin qua ZaloPay.
+//
+// Bảng: shops (… branches, contact_name, contact_phone)
+//       job_posts (mỗi dòng 1 vị trí, chung post_group_id)
 // ============================================================
+const crypto = require('crypto');
 const { sendText, sendButtons } = require('../services/zalo');
 const { getSession, updateSession, clearSession } = require('../services/session');
 const supabase = require('../db/supabase');
 const logger = require('../utils/logger');
+const C = require('./catalog');
+const ui = require('./ui');
+const { PRICES } = require('../services/zalopay');
 
-const ROLES = {
-  'phuc_vu':   'Phục vụ / Nhân viên bàn',
-  'bep':       'Nhân viên bếp / Phụ bếp',
-  'bartender': 'Bartender / Pha chế',
-  'thu_ngan':  'Thu ngân',
-  'quan_ly':   'Quản lý / Trưởng ca',
-  'ban_hang':  'Bán hàng',
-};
+const ROLE_OPTIONS = [...C.ROLES, { key: 'other', label: 'Khác…' }];
+const SLOT_OPTIONS = ['1', '2', '3', '4', '5+'].map(k => ({ key: k, label: k === '5+' ? '5 người trở lên' : `${k} người` }));
+const MORE_BRANCH = [{ key: 'done', label: 'Hết rồi' }, { key: 'more', label: 'Thêm cơ sở' }];
+const MORE_POSITION = [{ key: 'more', label: 'Thêm vị trí' }, { key: 'done', label: 'Không, xong rồi' }];
+const SAME_AS_PREV = [{ key: 'same', label: 'Giống vị trí trước' }, { key: 'edit', label: 'Sửa' }];
+const CONFIRM = [{ key: 'pay', label: '💳 Thanh toán' }, { key: 'cancel', label: 'Huỷ tin này' }];
 
-const SHIFTS = {
-  'sang':  'Ca sáng (6h–14h)',
-  'chieu': 'Ca chiều (14h–22h)',
-  'toi':   'Ca tối (18h–24h)',
-};
-
-function normalize(text) {
-  return text.toLowerCase()
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd').trim();
-}
-
-function detectRole(text) {
-  const t = normalize(text);
-  if (t.includes('phuc vu') || t === '1') return 'phuc_vu';
-  if (t.includes('bep') || t.includes('nau') || t === '2') return 'bep';
-  if (t.includes('bar') || t.includes('pha che') || t === '3') return 'bartender';
-  if (t.includes('thu ngan') || t === '4') return 'thu_ngan';
-  if (t.includes('quan ly') || t.includes('truong ca') || t === '5') return 'quan_ly';
-  if (t.includes('ban hang') || t === '6') return 'ban_hang';
-  return null;
-}
-
-function detectShift(text) {
-  const t = normalize(text);
-  if (t === 'shift_all' || t.includes('linh hoat') || t.includes('tat ca')) return 'linh hoạt';
-  if (t.includes('sang') || t === 'shift_sang') return 'sáng';
-  if (t.includes('chieu') || t === 'shift_chieu') return 'chiều';
-  if (t.includes('toi') || t === 'shift_toi') return 'tối';
-  return 'linh hoạt';
-}
-
-function parseSalary(text) {
-  const t = normalize(text).replace(/[,\.]/g, '');
-  const match = t.match(/(\d+)/);
-  if (!match) return null;
-  let num = parseInt(match[1]);
-  if (num < 1000) num = num * 1_000_000;
-  else if (num < 10_000) num = num * 1_000;
-  return num;
-}
+const TRUST_NOTE_SHOP =
+  `📌 Anh/chị lưu ý giúp em:\n\n` +
+  `Mỗi quán trên Việc Nhà Hàng có một điểm uy tín. Thông tin quán và tin tuyển (địa chỉ, lương, ca làm, quyền lợi…) cần đúng với thực tế. ` +
+  `Nếu ứng viên phản ánh thông tin sai lệch, điểm uy tín của quán sẽ bị trừ và quán có thể bị hạn chế đăng tin, mở hồ sơ ở những lần sau.`;
 
 // ============================================================
 // ENTRY POINT
@@ -68,449 +37,479 @@ function parseSalary(text) {
 async function handleShopMessage(zaloId, messageText, displayName) {
   const session = await getSession(zaloId);
 
-  // Đang trong flow profile quán
-  if (session?.flow === 'shop_profile') {
-    return processShopProfile(zaloId, messageText, session);
-  }
+  if (session?.flow === 'shop_profile') return processShopProfile(zaloId, messageText, session);
 
-  // Đang trong flow đăng tin
   if (session?.flow === 'shop_post_job') {
-    // Lấy thông tin quán
     const shop = await getShopByZaloId(zaloId);
     if (!shop) { await clearSession(zaloId); return startShopProfile(zaloId, displayName); }
     return processJobPost(zaloId, messageText, session, shop);
   }
 
-  // Kiểm tra đã onboard chưa (tìm qua users → shops)
   const shop = await getShopByZaloId(zaloId);
-
-  if (!shop || !shop.onboarding_completed) {
-    return startShopProfile(zaloId, displayName);
-  }
-
+  if (!shop || !shop.onboarding_completed) return startShopProfile(zaloId, displayName);
   return handleShopCommands(zaloId, messageText, shop);
 }
 
-// Helper: lấy shop từ zalo_id (qua bảng shops.zalo_id denorm)
 async function getShopByZaloId(zaloId) {
   const { data } = await supabase
     .from('shops')
-    .select('id, name, district, type, onboarding_completed, zalo_id')
+    .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id')
     .eq('zalo_id', zaloId)
     .maybeSingle();
   return data;
 }
 
-// ============================================================
-// Flow 1: Onboarding profile quán (1 lần duy nhất)
-// ============================================================
-async function startShopProfile(zaloId, displayName) {
-  await updateSession(zaloId, { flow: 'shop_profile', step: 'q1_shop_name', displayName });
-  const name = displayName ? `, ${displayName.split(' ').pop()}` : '';
-
-  await sendText(zaloId,
-    `Chào anh/chị${name}! 👋 Mình là Việc Nhà Hàng.\n\n` +
-    `Mình giúp quán F&B tại Hà Nội tìm nhân viên nhanh — không qua trung gian, tự động lọc theo vị trí và khoảng cách.\n\n` +
-    `Phí đăng tin: **50.000đ/vị trí** (tin hiển thị 14 ngày)\n` +
-    `Mở liên lạc ứng viên: **20.000đ/lần**, chỉ trả khi quán muốn liên hệ\n\n` +
-    `Đầu tiên, cho mình biết thêm về quán nhé! 📋`
-  );
-
-  await sendText(zaloId,
-    `📌 Anh/chị lưu ý giúp em:\n\n` +
-    `Mỗi quán trên Việc Nhà Hàng có một điểm uy tín. Thông tin quán và tin tuyển (địa chỉ, lương, ca làm, quyền lợi…) cần đúng với thực tế. ` +
-    `Nếu ứng viên phản ánh thông tin sai lệch, điểm uy tín của quán sẽ bị trừ và quán có thể bị hạn chế đăng tin, mở hồ sơ ở những lần sau.`
-  );
-
-  await sendText(zaloId, '📌 Bước 1/3 — Quán của anh/chị tên là gì?');
+function shopBranches(shop) {
+  const b = Array.isArray(shop.branches) ? shop.branches : [];
+  if (b.length) return b;
+  return shop.address ? [{ address: shop.address, district: shop.district }] : [];
+}
+function branchShort(b) {
+  const d = C.districtByKey(b.district);
+  return `${b.address.split(',')[0]}${d ? ` (${d.label})` : ''}`;
 }
 
-async function processShopProfile(zaloId, text, session) {
-  const step = session.step;
+// ============================================================
+// Flow 1: Hồ sơ quán (khai 1 lần)
+// ============================================================
+async function startShopProfile(zaloId, displayName) {
+  await updateSession(zaloId, { flow: 'shop_profile', step: 'p_name', displayName, branches: [] });
+  await sendText(zaloId,
+    `Chào anh/chị! 👋 Mình là trợ lý của Việc Nhà Hàng.\n\n` +
+    `Mình giúp quán F&B tại Hà Nội tìm nhân viên nhanh, tự động gợi ý ứng viên ở gần quán.\n\n` +
+    `• Đăng tin: ${fmtVnd(PRICES.post_job)}/vị trí, tin hiển thị 14 ngày\n` +
+    `• Mở liên lạc ứng viên: ${fmtVnd(PRICES.unlock_candidate)}/lần, chỉ trả khi quán muốn liên hệ\n\n` +
+    `Lần đầu dùng, anh/chị khai thông tin quán 1 lần, các tin sau dùng lại.`
+  );
+  await sendText(zaloId, TRUST_NOTE_SHOP);
+  await sendText(zaloId, '① Tên quán / thương hiệu của anh/chị là gì?');
+}
 
-  // Bước 1: Tên quán
-  if (step === 'q1_shop_name') {
-    await updateSession(zaloId, { step: 'q2_address', shop_name: text.trim() });
-    await sendText(zaloId,
-      `✅ Tên quán: **${text.trim()}**\n\n` +
-      `📌 Bước 2/3 — Địa chỉ quán ở đâu? (số nhà, đường, phường, quận)\n` +
-      `Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`
-    );
-    return;
+async function processShopProfile(zaloId, text, s) {
+  const step = s.step;
+
+  if (step === 'p_name') {
+    const name = text.trim();
+    if (name.length < 2) return sendText(zaloId, 'Anh/chị gõ tên quán giúp em nhé!');
+    await updateSession(zaloId, { step: 'p_type', shop_name: name });
+    return ui.ask(zaloId, `✅ ${name}\n\n② Quán thuộc loại hình nào?`, C.SHOP_TYPES, { prefix: 'stype' });
   }
 
-  // Bước 2: Địa chỉ
-  if (step === 'q2_address') {
-    // Trích quận từ địa chỉ
-    const addressLower = text.toLowerCase();
-    let district = null;
-    // Dịch vụ tạm thời chỉ hoạt động tại Hà Nội; dùng tên quận/huyện trước sáp nhập
-    const districtPatterns = [
-      'ba đình', 'hoàn kiếm', 'tây hồ', 'long biên', 'cầu giấy', 'đống đa',
-      'hai bà trưng', 'hoàng mai', 'thanh xuân', 'nam từ liêm', 'bắc từ liêm', 'hà đông',
-      'sơn tây', 'thanh trì', 'gia lâm', 'đông anh', 'sóc sơn', 'mê linh', 'hoài đức',
-      'đan phượng', 'thường tín', 'thanh oai', 'chương mỹ', 'quốc oai', 'thạch thất',
-      'phúc thọ', 'ba vì', 'mỹ đức', 'ứng hòa', 'phú xuyên',
-    ];
-    const addressNorm = normalize(text);
-    for (const d of districtPatterns) {
-      if (addressLower.includes(d) || addressNorm.includes(normalize(d))) { district = d; break; }
-    }
-    if (!district) {
-      await sendText(zaloId,
-        `Mình chưa nhận ra quận/huyện trong địa chỉ này 😅\n\n` +
-        `Hiện Việc Nhà Hàng mới nhận tin của quán tại Hà Nội. Anh/chị gõ lại địa chỉ kèm tên quận nhé!\n` +
-        `Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`
-      );
-      return;
-    }
-
-    await updateSession(zaloId, { step: 'q3_shop_type', address: text.trim(), district });
-    await sendButtons(zaloId,
-      `✅ Địa chỉ: **${text.trim()}**\n\n📌 Bước 3/3 — Quán thuộc loại nào?`,
-      [
-        { title: '🍜 Quán ăn / Nhà hàng', payload: 'type_restaurant' },
-        { title: '☕ Cà phê / Trà sữa',   payload: 'type_cafe' },
-        { title: '🍺 Bar / Pub',           payload: 'type_bar' },
-        { title: '🥐 Bánh mì / Fast food', payload: 'type_fastfood' },
-      ]
-    );
-    return;
+  if (step === 'p_type') {
+    const k = ui.parse(text, C.SHOP_TYPES, { prefix: 'stype' });
+    if (!k) return ui.ask(zaloId, 'Anh/chị chọn giúp em loại hình quán:', C.SHOP_TYPES, { prefix: 'stype' });
+    await updateSession(zaloId, { step: 'p_address', shop_type: k[0] });
+    return askAddress(zaloId, 1);
   }
 
-  // Bước 3: Loại quán
-  if (step === 'q3_shop_type') {
-    const typeMap = {
-      'type_restaurant': 'restaurant',
-      'type_cafe':       'cafe',
-      'type_bar':        'bar',
-      'type_fastfood':   'fastfood',
-    };
-    const shopType = typeMap[text] || 'restaurant';
-    await updateSession(zaloId, { shop_type: shopType });
+  if (step === 'p_address') {
+    if (C.isOutsideHanoi(text)) {
+      await clearSession(zaloId);
+      return sendText(zaloId,
+        `Hiện Việc Nhà Hàng mới nhận tin tuyển dụng tại Hà Nội thôi ạ 🙏\n\n` +
+        `Em đã ghi nhận, khi dịch vụ mở ở khu vực của anh/chị em sẽ báo ngay nhé!`);
+    }
+    const d = C.findDistrict(text);
+    if (!d) {
+      return sendText(zaloId,
+        `Em chưa nhận ra quận/huyện trong địa chỉ này 😅\n` +
+        `Anh/chị gõ lại giúp em, kèm tên quận nhé. Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`);
+    }
+    const branches = [...(s.branches || []), { address: text.trim(), district: d.key, ward: C.findWard(text) }];
+    await updateSession(zaloId, { step: 'p_more_branch', branches });
+    return ui.ask(zaloId,
+      `📍 Cơ sở ${branches.length}: ${text.trim()} — Q. ${d.label}, Hà Nội ✓\n\nQuán còn cơ sở nào khác không?`,
+      MORE_BRANCH, { prefix: 'branch' });
+  }
+
+  if (step === 'p_more_branch') {
+    const k = ui.parse(text, MORE_BRANCH, { prefix: 'branch' });
+    if (k?.[0] === 'more') {
+      await updateSession(zaloId, { step: 'p_address' });
+      return askAddress(zaloId, (s.branches || []).length + 1);
+    }
+    if (!k) return ui.ask(zaloId, 'Quán còn cơ sở nào khác không?', MORE_BRANCH, { prefix: 'branch' });
+    await updateSession(zaloId, { step: 'p_contact' });
+    return sendText(zaloId, '④ Ai là người phụ trách tuyển? (tên + chức danh, ví dụ: Chị Ba – chủ quán)');
+  }
+
+  if (step === 'p_contact') {
+    if (text.trim().length < 2) return sendText(zaloId, 'Anh/chị gõ tên người phụ trách tuyển giúp em nhé!');
+    await updateSession(zaloId, { step: 'p_phone', contact_name: text.trim() });
+    return sendText(zaloId, '⑤ Số điện thoại / Zalo liên hệ của quán? (ví dụ: 0912 345 678)');
+  }
+
+  if (step === 'p_phone') {
+    const phone = C.parsePhone(text);
+    if (!phone) return sendText(zaloId, 'Số điện thoại chưa đúng 😅 Anh/chị gõ lại giúp em, ví dụ: 0912 345 678');
+    await updateSession(zaloId, { contact_phone: phone });
     return completeShopProfile(zaloId);
   }
+
+  logger.warn('Unknown step in shop_profile', { zaloId, step });
+  await clearSession(zaloId);
+  return startShopProfile(zaloId, s.displayName);
+}
+
+function askAddress(zaloId, n) {
+  return sendText(zaloId,
+    `${n === 1 ? '③' : '📍'} Địa chỉ ${n === 1 ? 'quán' : `cơ sở ${n}`}? (số nhà, đường, phường, quận)\n` +
+    `Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`);
 }
 
 async function completeShopProfile(zaloId) {
-  const session = await getSession(zaloId);
+  const s = await getSession(zaloId);
   try {
-    // Tạo/cập nhật user với role shop_owner
     const { data: user, error: userErr } = await supabase
       .from('users')
       .upsert({
-        zalo_id:              zaloId,
-        name:                 session.displayName || null,
-        role:                 'shop_owner',
-        status:               'active',
-        onboarding_completed: true,
-        last_active_at:       new Date().toISOString(),
+        zalo_id: zaloId, name: s.displayName || null, role: 'shop_owner', status: 'active',
+        onboarding_completed: true, last_active_at: new Date().toISOString(),
       }, { onConflict: 'zalo_id' })
       .select('id').single();
-
     if (userErr) throw userErr;
 
-    // Tạo/cập nhật shop
-    const { error: shopErr } = await supabase
+    const main = s.branches[0];
+    const { data: shop, error: shopErr } = await supabase
       .from('shops')
       .upsert({
-        zalo_id:              zaloId,          // denorm để query nhanh
-        owner_id:             user.id,
-        name:                 session.shop_name,
-        address:              session.address,
-        district:             session.district,
-        type:                 session.shop_type,
-        status:               'active',
-        onboarding_completed: true,
-        last_active_at:       new Date().toISOString(),
-      }, { onConflict: 'zalo_id' });
-
+        zalo_id: zaloId, owner_id: user.id, name: s.shop_name, type: s.shop_type,
+        address: main.address, district: main.district, branches: s.branches,
+        contact_name: s.contact_name, contact_phone: s.contact_phone,
+        status: 'active', onboarding_completed: true, last_active_at: new Date().toISOString(),
+      }, { onConflict: 'zalo_id' })
+      .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id')
+      .single();
     if (shopErr) throw shopErr;
 
-    await clearSession(zaloId);
     await sendText(zaloId,
-      `🎉 Hồ sơ quán đã được lưu!\n\n` +
-      `━━━━━━━━━━━━━━━━\n` +
-      `🏪 Quán: ${session.shop_name}\n` +
-      `📍 Địa chỉ: ${session.address}\n` +
-      `━━━━━━━━━━━━━━━━\n\n` +
-      `Bây giờ anh/chị có thể đăng tin tuyển dụng!\n\n` +
-      `Gõ **đăng tin** để bắt đầu (phí 50.000đ/vị trí) ✅`
-    );
-    logger.info('Shop profile completed', { zaloId, shopName: session.shop_name });
+      `✅ Đã lưu hồ sơ quán ${s.shop_name} (${s.branches.length} cơ sở).\n\n` +
+      `Giờ em hỏi về tin tuyển. Một tin có thể gồm nhiều vị trí — phí ${fmtVnd(PRICES.post_job)} mỗi vị trí, tin hiển thị 14 ngày.`);
+    logger.info('Shop profile completed', { zaloId, shopName: s.shop_name });
+    await clearSession(zaloId);
+    return startJobPost(zaloId, shop);
   } catch (err) {
     logger.error('Failed to save shop profile', { zaloId, error: err.message });
-    await sendText(zaloId, 'Có lỗi xảy ra 😕 Gõ *bắt đầu* để thử lại nhé!');
+    await sendText(zaloId, 'Có lỗi xảy ra 😕 Anh/chị gõ "đăng tin" để thử lại giúp em nhé!');
   }
 }
 
 // ============================================================
-// Flow 2: Đăng tin tuyển dụng (6 bước)
+// Flow 2: Tin tuyển nhiều vị trí
 // ============================================================
 async function startJobPost(zaloId, shop) {
-  await updateSession(zaloId, { flow: 'shop_post_job', step: 'jp_role', shopId: shop.id });
-
-  await sendButtons(zaloId,
-    `📌 Đăng tin tuyển dụng — ${shop.name}\n\nBước 1/6: Tuyển vị trí gì?`,
-    [
-      { title: '🍽️ Phục vụ / Nhân viên bàn', payload: 'role_phuc_vu' },
-      { title: '🍳 Nhân viên bếp / Phụ bếp',  payload: 'role_bep' },
-      { title: '🍹 Bartender / Pha chế',       payload: 'role_bartender' },
-      { title: '💰 Thu ngân',                  payload: 'role_thu_ngan' },
-      { title: '📋 Quản lý / Trưởng ca',       payload: 'role_quan_ly' },
-      { title: '🛍️ Bán hàng',                  payload: 'role_ban_hang' },
-    ]
-  );
+  await updateSession(zaloId, { flow: 'shop_post_job', userType: 'shop', shopId: shop.id, positions: [], cur: {}, step: 'j_role' });
+  return askRole(zaloId, 1);
 }
 
-async function processJobPost(zaloId, text, session, shop) {
-  const step = session.step;
+function askRole(zaloId, n) {
+  return ui.ask(zaloId, n === 1 ? '⑥ Quán cần tuyển vị trí nào?' : `Vị trí thứ ${n}?`, ROLE_OPTIONS, { prefix: 'role' });
+}
 
-  // Bước 1: Vị trí
-  if (step === 'jp_role') {
-    const role = text.startsWith('role_') ? text.replace('role_', '') : detectRole(text);
-    if (!role) {
-      await sendText(zaloId, 'Bấm nút hoặc gõ: phục vụ / bếp / bartender / thu ngân / quản lý');
-      return;
-    }
-    await updateSession(zaloId, { step: 'jp_slots', jp_role: role });
-    await sendButtons(zaloId,
-      `✅ Vị trí: ${ROLES[role]}\n\nBước 2/6: Tuyển bao nhiêu người?`,
-      [
-        { title: '1 người',          payload: 'slots_1' },
-        { title: '2 người',          payload: 'slots_2' },
-        { title: '3 người',          payload: 'slots_3' },
-        { title: 'Từ 4 người trở lên', payload: 'slots_4' },
-      ]
-    );
-    return;
-  }
+// Các bước của 1 vị trí, theo thứ tự. Vị trí thứ 2 trở đi hỏi "giống vị trí trước?" sau bước lương.
+const DETAIL_STEPS = ['j_days_off', 'j_extra', 'j_benefits', 'j_exp', 'j_gender', 'j_other', 'j_start'];
 
-  // Bước 2: Số lượng
-  if (step === 'jp_slots') {
-    let slots = 1;
-    if (text.startsWith('slots_')) slots = parseInt(text.replace('slots_', ''));
-    else { const n = parseInt(text); if (!isNaN(n) && n > 0) slots = n; }
-    await updateSession(zaloId, { step: 'jp_salary', jp_slots: slots });
-    await sendButtons(zaloId,
-      `✅ Số lượng: ${slots} người\n\nBước 3/6: Mức lương đề nghị (NET/tháng)?`,
-      [
-        { title: '4–6 triệu',                payload: 'sal_4_6' },
-        { title: '6–8 triệu',                payload: 'sal_6_8' },
-        { title: '8–12 triệu',               payload: 'sal_8_12' },
-        { title: 'Thương lượng (gõ số)',      payload: 'sal_tl' },
-      ]
-    );
-    return;
-  }
+async function processJobPost(zaloId, text, s, shop) {
+  const cur = s.cur || {};
+  const n = (s.positions || []).length + 1;
+  const branches = shopBranches(shop);
+  const save = (patch, step) => updateSession(zaloId, { cur: { ...cur, ...patch }, step });
 
-  // Bước 3: Lương
-  if (step === 'jp_salary') {
-    let salMin = 0, salMax = 0;
-    const salMap = {
-      'sal_4_6':  [4_000_000, 6_000_000],
-      'sal_6_8':  [6_000_000, 8_000_000],
-      'sal_8_12': [8_000_000, 12_000_000],
-    };
-    if (salMap[text]) {
-      [salMin, salMax] = salMap[text];
-    } else if (text === 'sal_tl') {
-      await updateSession(zaloId, { step: 'jp_salary_input' });
-      await sendText(zaloId, 'Anh/chị gõ mức lương cụ thể nhé! Ví dụ: "5 triệu", "5-7 triệu"');
-      return;
-    } else {
-      const nums = text.match(/\d[\d,\.]+/g);
-      if (nums) {
-        salMin = parseSalary(nums[0]) || 0;
-        salMax = nums[1] ? parseSalary(nums[1]) || salMin : salMin;
+  switch (s.step) {
+    case 'j_role': {
+      const k = ui.parse(text, ROLE_OPTIONS, { prefix: 'role' });
+      if (!k) return askRole(zaloId, n);
+      if (k[0] === 'other') {
+        await save({}, 'j_role_other');
+        return sendText(zaloId, 'Anh/chị gõ tên vị trí cần tuyển giúp em nhé (ví dụ: Lễ tân, Bảo vệ, Giao hàng).');
       }
-      if (!salMin) { await sendText(zaloId, 'Anh/chị nhập lương hoặc bấm nút nhé!'); return; }
+      await save({ role: k[0], role_label: C.roleLabel(k[0]) }, null);
+      return afterRole(zaloId, branches);
     }
-    await updateSession(zaloId, { step: 'jp_shifts', jp_sal_min: salMin, jp_sal_max: salMax });
-    const salText = salMax > salMin ? `${salMin/1e6}–${salMax/1e6} triệu` : `${salMin/1e6} triệu`;
-    await sendButtons(zaloId,
-      `✅ Lương: ${salText}/tháng\n\nBước 4/6: Ca làm việc cần tuyển?`,
-      [
-        { title: '☀️ Ca sáng (6h–14h)',   payload: 'shift_sang' },
-        { title: '🌤️ Ca chiều (14h–22h)', payload: 'shift_chieu' },
-        { title: '🌙 Ca tối (18h–24h)',    payload: 'shift_toi' },
-        { title: '🔄 Linh hoạt (tất cả)', payload: 'shift_all' },
-      ]
-    );
-    return;
-  }
-
-  // Bước 3b: Nhập lương thủ công
-  if (step === 'jp_salary_input') {
-    const nums = text.match(/\d[\d,\.]+/g);
-    let salMin = 0, salMax = 0;
-    if (nums) {
-      salMin = parseSalary(nums[0]) || 0;
-      salMax = nums[1] ? parseSalary(nums[1]) || salMin : salMin;
+    case 'j_role_other': {
+      if (C.isNonFnb(text)) {
+        await save({}, 'j_role');
+        await sendText(zaloId,
+          'Hiện Việc Nhà Hàng chỉ hỗ trợ vị trí trong nhà hàng, quán ăn, quán cafe (phục vụ, bán hàng, bếp, pha chế, thu ngân, quản lý…). Rất tiếc em chưa đăng được vị trí này ạ.');
+        return askRole(zaloId, n);
+      }
+      await save({ role: 'other', role_label: text.trim() }, null);
+      return afterRole(zaloId, branches);
     }
-    if (!salMin) { await sendText(zaloId, 'Mình chưa hiểu 😅 Nhập lại nhé! Ví dụ: "5 triệu", "5-7 triệu"'); return; }
-    await updateSession(zaloId, { step: 'jp_shifts', jp_sal_min: salMin, jp_sal_max: salMax });
-    const salText = salMax > salMin ? `${salMin/1e6}–${salMax/1e6} triệu` : `${salMin/1e6} triệu`;
-    await sendButtons(zaloId,
-      `✅ Lương: ${salText}/tháng\n\nBước 4/6: Ca làm việc cần tuyển?`,
-      [
-        { title: '☀️ Ca sáng (6h–14h)',   payload: 'shift_sang' },
-        { title: '🌤️ Ca chiều (14h–22h)', payload: 'shift_chieu' },
-        { title: '🌙 Ca tối (18h–24h)',    payload: 'shift_toi' },
-        { title: '🔄 Linh hoạt (tất cả)', payload: 'shift_all' },
-      ]
-    );
-    return;
-  }
-
-  // Bước 4: Ca làm việc
-  if (step === 'jp_shifts') {
-    const shift = detectShift(text);
-    await updateSession(zaloId, { step: 'jp_experience', jp_shift: shift });
-    await sendButtons(zaloId,
-      `✅ Ca: ${shift}\n\nBước 5/6: Yêu cầu kinh nghiệm tối thiểu?`,
-      [
-        { title: '🌱 Không yêu cầu (nhận SV)', payload: 'exp_0' },
-        { title: '📅 Từ 6 tháng trở lên',      payload: 'exp_1' },
-        { title: '📅 Từ 1 năm trở lên',         payload: 'exp_2' },
-        { title: '⭐ Từ 2 năm trở lên',          payload: 'exp_3' },
-      ]
-    );
-    return;
-  }
-
-  // Bước 5: Kinh nghiệm yêu cầu
-  if (step === 'jp_experience') {
-    let exp = 0;
-    if (text.startsWith('exp_')) exp = parseInt(text.replace('exp_', ''));
-    await updateSession(zaloId, { step: 'jp_requirements', jp_exp: exp });
-    await sendText(zaloId,
-      `✅ Kinh nghiệm: ${exp === 0 ? 'Không yêu cầu' : exp < 2 ? '6 tháng+' : exp + ' năm+'}\n\n` +
-      `Bước 6/6: Yêu cầu khác không? (không bắt buộc)\n\n` +
-      `Ví dụ: "nhanh nhẹn, chịu khó, biết tiếng Anh cơ bản"\n` +
-      `Hoặc gõ **bỏ qua** nếu không có.`
-    );
-    return;
-  }
-
-  // Bước 6: Yêu cầu mềm
-  if (step === 'jp_requirements') {
-    const requirements = normalize(text) === 'bo qua' ? null : text.trim();
-    await updateSession(zaloId, { step: 'jp_confirm', jp_requirements: requirements });
-    return confirmJobPost(zaloId, shop);
+    case 'j_branches': {
+      const opts = branches.map((b, i) => ({ key: String(i), label: branchShort(b) }));
+      const k = ui.parse(text, opts, { multi: true });
+      if (!k) return ui.ask(zaloId, 'Làm ở cơ sở nào? (chọn nhiều)', opts, { multi: true });
+      await save({ branches: k.map(i => branches[+i]) }, 'j_slots');
+      return ui.ask(zaloId, 'Cần mấy người?', SLOT_OPTIONS, { prefix: 'slots' });
+    }
+    case 'j_slots': {
+      const k = ui.parse(text, SLOT_OPTIONS, { prefix: 'slots' });
+      const typed = parseInt(text, 10);
+      if (k?.[0] === '5+') { await save({}, 'j_slots_n'); return sendText(zaloId, 'Anh/chị gõ số người cần tuyển nhé (ví dụ: 6).'); }
+      const slots = k ? parseInt(k[0], 10) : (typed > 0 ? typed : null);
+      if (!slots) return ui.ask(zaloId, 'Cần mấy người?', SLOT_OPTIONS, { prefix: 'slots' });
+      await save({ slots }, 'j_emp');
+      return ui.ask(zaloId, 'Hình thức làm việc?', C.EMPLOYMENT_SHOP, { prefix: 'emp' });
+    }
+    case 'j_slots_n': {
+      const slots = parseInt(text, 10);
+      if (!(slots > 0)) return sendText(zaloId, 'Anh/chị gõ số người giúp em nhé (ví dụ: 6).');
+      await save({ slots }, 'j_emp');
+      return ui.ask(zaloId, 'Hình thức làm việc?', C.EMPLOYMENT_SHOP, { prefix: 'emp' });
+    }
+    case 'j_emp': {
+      const k = ui.parse(text, C.EMPLOYMENT_SHOP, { prefix: 'emp' });
+      if (!k) return ui.ask(zaloId, 'Hình thức làm việc?', C.EMPLOYMENT_SHOP, { prefix: 'emp' });
+      await save({ employment_type: k[0] }, 'j_shifts');
+      return ui.ask(zaloId, 'Ca làm? (chọn nhiều)', C.SHIFTS, { multi: true });
+    }
+    case 'j_shifts': {
+      const k = ui.parse(text, C.SHIFTS, { multi: true });
+      if (!k) return ui.ask(zaloId, 'Ca làm? (chọn nhiều)', C.SHIFTS, { multi: true });
+      await save({ shifts: k }, 'j_hours');
+      return sendText(zaloId, 'Giờ làm cụ thể? (ví dụ: 10h–14h và 17h–22h)');
+    }
+    case 'j_hours': {
+      await save({ work_hours: text.trim() }, 'j_sal_unit');
+      return ui.ask(zaloId, 'Lương tính theo?', C.SALARY_UNITS, { prefix: 'unit' });
+    }
+    case 'j_sal_unit': {
+      const k = ui.parse(text, C.SALARY_UNITS, { prefix: 'unit' });
+      if (!k) return ui.ask(zaloId, 'Lương tính theo?', C.SALARY_UNITS, { prefix: 'unit' });
+      await save({ salary_unit: k[0] }, 'j_salary');
+      return sendText(zaloId, salaryPrompt(k[0]));
+    }
+    case 'j_salary': {
+      const r = C.parseSalaryRange(text, cur.salary_unit);
+      if (!r) return sendText(zaloId, 'Em chưa đọc được mức lương 😅 ' + salaryPrompt(cur.salary_unit));
+      await sendText(zaloId, `Ghi nhận: ${C.fmtSalary(r.min, r.max, cur.salary_unit)} ✓`);
+      if (n > 1) {
+        await save({ salary_min: r.min, salary_max: r.max }, 'j_same');
+        return ui.ask(zaloId, 'Ngày nghỉ, quyền lợi và yêu cầu giống vị trí trước nhé?', SAME_AS_PREV, { prefix: 'same' });
+      }
+      await save({ salary_min: r.min, salary_max: r.max }, 'j_days_off');
+      return askDetail(zaloId, 'j_days_off');
+    }
+    case 'j_same': {
+      const k = ui.parse(text, SAME_AS_PREV, { prefix: 'same' });
+      if (!k) return ui.ask(zaloId, 'Ngày nghỉ, quyền lợi và yêu cầu giống vị trí trước nhé?', SAME_AS_PREV, { prefix: 'same' });
+      if (k[0] === 'same') {
+        const prev = s.positions[s.positions.length - 1];
+        const copy = {};
+        for (const f of ['days_off', 'extra_income', 'benefits', 'experience_req', 'gender_pref', 'other_reqs', 'start_when']) copy[f] = prev[f];
+        return finishPosition(zaloId, { ...s, cur: { ...cur, ...copy } });
+      }
+      await save({}, 'j_days_off');
+      return askDetail(zaloId, 'j_days_off');
+    }
+    case 'j_days_off': {
+      const k = ui.parse(text, C.DAYS_OFF, { prefix: 'off' });
+      if (!k) return askDetail(zaloId, 'j_days_off');
+      return nextDetail(zaloId, s, { days_off: k[0] });
+    }
+    case 'j_extra': {
+      const k = ui.parse(text, C.EXTRA_INCOME, { multi: true, optional: true });
+      if (!k) return askDetail(zaloId, 'j_extra');
+      return nextDetail(zaloId, s, { extra_income: k });
+    }
+    case 'j_benefits': {
+      const k = ui.parse(text, C.BENEFITS, { multi: true, optional: true });
+      if (!k) return askDetail(zaloId, 'j_benefits');
+      return nextDetail(zaloId, s, { benefits: k });
+    }
+    case 'j_exp': {
+      const k = ui.parse(text, C.EXPERIENCE_REQ, { prefix: 'exp' });
+      if (!k) return askDetail(zaloId, 'j_exp');
+      return nextDetail(zaloId, s, { experience_req: k[0] });
+    }
+    case 'j_gender': {
+      const k = ui.parse(text, C.GENDER_PREF, { prefix: 'gender' });
+      if (!k) return askDetail(zaloId, 'j_gender');
+      return nextDetail(zaloId, s, { gender_pref: k[0] });
+    }
+    case 'j_other': {
+      if (C.mentionsAppearance(text)) {
+        return sendText(zaloId,
+          'Em chưa đăng được yêu cầu về ngoại hình, chiều cao ạ. Anh/chị có thể chọn "Ưu tiên nam/nữ" ở câu trước — em dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên khác.\n\nAnh/chị chọn lại yêu cầu khác giúp em (gõ số, hoặc "bỏ qua").');
+      }
+      const k = ui.parse(text, C.OTHER_REQS, { multi: true, optional: true });
+      if (!k) return askDetail(zaloId, 'j_other');
+      return nextDetail(zaloId, s, { other_reqs: k });
+    }
+    case 'j_start': {
+      const k = ui.parse(text, C.START_WHEN_SHOP, { prefix: 'start' });
+      if (!k) return askDetail(zaloId, 'j_start');
+      return finishPosition(zaloId, { ...s, cur: { ...cur, start_when: k[0] } });
+    }
+    case 'j_more': {
+      const k = ui.parse(text, MORE_POSITION, { prefix: 'pos' });
+      if (!k) return ui.ask(zaloId, 'Quán còn tuyển vị trí nào khác không?', MORE_POSITION, { prefix: 'pos' });
+      if (k[0] === 'more') { await updateSession(zaloId, { cur: {}, step: 'j_role' }); return askRole(zaloId, n); }
+      return confirmJobPost(zaloId, s, shop);
+    }
+    case 'j_confirm': {
+      const k = ui.parse(text, CONFIRM, { prefix: 'jp' });
+      const t = C.normalize(text);
+      if (k?.[0] === 'pay' || t.includes('thanh toan')) return payJobPost(zaloId, s, shop);
+      if (k?.[0] === 'cancel' || t.includes('huy')) {
+        await clearSession(zaloId);
+        return sendText(zaloId, 'Đã huỷ tin. Anh/chị gõ "đăng tin" bất cứ lúc nào để bắt đầu lại nhé!');
+      }
+      return ui.ask(zaloId, 'Anh/chị bấm Thanh toán để kích hoạt tin, hoặc Huỷ.', CONFIRM, { prefix: 'jp' });
+    }
+    case 'j_wait_pay': {
+      const t = C.normalize(text);
+      if (t.includes('huy')) { await clearSession(zaloId); return sendText(zaloId, 'Đã huỷ thanh toán. Gõ "đăng tin" để đăng lại nhé!'); }
+      if (s.order_url) return sendText(zaloId, `Tin sẽ kích hoạt ngay khi thanh toán xong. Link thanh toán:\n${s.order_url}`);
+      return payJobPost(zaloId, s, shop);
+    }
+    default:
+      logger.warn('Unknown step in shop_post_job', { zaloId, step: s.step });
+      await clearSession(zaloId);
+      return startJobPost(zaloId, shop);
   }
 }
 
-async function confirmJobPost(zaloId, shop) {
-  const session = await getSession(zaloId);
-  const salText = session.jp_sal_max > session.jp_sal_min
-    ? `${session.jp_sal_min/1e6}–${session.jp_sal_max/1e6} triệu`
-    : `${session.jp_sal_min/1e6} triệu`;
-  const expText = session.jp_exp === 0 ? 'Không yêu cầu' : (session.jp_exp < 2 ? '6 tháng+' : session.jp_exp + ' năm+');
+async function afterRole(zaloId, branches) {
+  if (branches.length > 1) {
+    await updateSession(zaloId, { step: 'j_branches' });
+    const opts = branches.map((b, i) => ({ key: String(i), label: branchShort(b) }));
+    return ui.ask(zaloId, 'Làm ở cơ sở nào? (chọn nhiều)', opts, { multi: true });
+  }
+  const s = await getSession(zaloId);
+  await updateSession(zaloId, { cur: { ...s.cur, branches }, step: 'j_slots' });
+  return ui.ask(zaloId, 'Cần mấy người?', SLOT_OPTIONS, { prefix: 'slots' });
+}
 
+function salaryPrompt(unit) {
+  if (unit === 'hour') return 'Mức lương theo giờ? (gõ khoảng, ví dụ: 25–30k/h). Part-time ở Hà Nội thường 20–40k/giờ.';
+  if (unit === 'shift') return 'Mức lương mỗi ca? (ví dụ: 200k/ca)';
+  return 'Mức lương mỗi tháng? (gõ khoảng, ví dụ: 7–9tr). Phục vụ full-time ở Hà Nội thường 6,5–9 triệu + tip.';
+}
+
+function askDetail(zaloId, step) {
+  switch (step) {
+    case 'j_days_off': return ui.ask(zaloId, 'Ngày nghỉ?', C.DAYS_OFF, { prefix: 'off' });
+    case 'j_extra':    return ui.ask(zaloId, 'Thu nhập thêm? (chọn nhiều)', C.EXTRA_INCOME, { multi: true, optional: true });
+    case 'j_benefits': return ui.ask(zaloId, 'Quyền lợi cho nhân viên? (chọn nhiều — ứng viên rất hay lọc theo mục này)', C.BENEFITS, { multi: true, optional: true });
+    case 'j_exp':      return ui.ask(zaloId, 'Yêu cầu kinh nghiệm?', C.EXPERIENCE_REQ, { prefix: 'exp' });
+    case 'j_gender':   return ui.ask(zaloId, 'Ưu tiên giới tính? (chỉ dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên)', C.GENDER_PREF, { prefix: 'gender' });
+    case 'j_other':    return ui.ask(zaloId, 'Yêu cầu khác? (chọn nhiều)', C.OTHER_REQS, { multi: true, optional: true });
+    case 'j_start':    return ui.ask(zaloId, 'Quán cần người từ khi nào?', C.START_WHEN_SHOP, { prefix: 'start' });
+  }
+}
+
+async function nextDetail(zaloId, s, patch) {
+  const idx = DETAIL_STEPS.indexOf(s.step);
+  const next = DETAIL_STEPS[idx + 1];
+  await updateSession(zaloId, { cur: { ...s.cur, ...patch }, step: next });
+  return askDetail(zaloId, next);
+}
+
+async function finishPosition(zaloId, s) {
+  const positions = [...(s.positions || []), s.cur];
+  await updateSession(zaloId, { positions, cur: {}, step: 'j_more' });
+  return ui.ask(zaloId, `✅ Xong vị trí ${s.cur.role_label}.\n\nQuán còn tuyển vị trí nào khác không?`, MORE_POSITION, { prefix: 'pos' });
+}
+
+function describePosition(p, i) {
+  const branchText = (p.branches || []).map(branchShort).join(' · ');
+  const lines = [
+    `${i + 1}️⃣ ${p.role_label} × ${p.slots} — ${C.labelOf(C.EMPLOYMENT_SHOP, p.employment_type)}`,
+    `📍 ${branchText}`,
+    `🕐 ${C.labelsOf(C.SHIFTS, p.shifts)}${p.work_hours ? ` (${p.work_hours})` : ''}, nghỉ ${C.labelOf(C.DAYS_OFF, p.days_off).toLowerCase()}`,
+    `💰 ${C.fmtSalary(p.salary_min, p.salary_max, p.salary_unit)}${p.extra_income?.length ? ' + ' + C.labelsOf(C.EXTRA_INCOME, p.extra_income).toLowerCase() : ''}`,
+  ];
+  if (p.benefits?.length) lines.push(`🎁 ${C.labelsOf(C.BENEFITS, p.benefits)}`);
+  const req = [C.labelOf(C.EXPERIENCE_REQ, p.experience_req), ...(p.other_reqs || []).map(k => C.labelOf(C.OTHER_REQS, k))];
+  if (p.gender_pref && p.gender_pref !== 'none') req.push(C.labelOf(C.GENDER_PREF, p.gender_pref));
+  lines.push(`📌 ${req.filter(Boolean).join(' · ')} · Cần người: ${C.labelOf(C.START_WHEN_SHOP, p.start_when).toLowerCase()}`);
+  return lines.join('\n');
+}
+
+async function confirmJobPost(zaloId, s, shop) {
+  const positions = s.positions || [];
+  const total = positions.length * PRICES.post_job;
+  await updateSession(zaloId, { step: 'j_confirm' });
   await sendText(zaloId,
-    `📋 Xác nhận tin tuyển dụng:\n\n` +
-    `━━━━━━━━━━━━━━━━\n` +
-    `🏪 Quán: ${shop.name}\n` +
-    `👤 Vị trí: ${ROLES[session.jp_role]}\n` +
-    `👥 Số lượng: ${session.jp_slots} người\n` +
-    `💰 Lương: ${salText}/tháng\n` +
-    `🕐 Ca: ${session.jp_shift}\n` +
-    `📋 Kinh nghiệm: ${expText}\n` +
-    (session.jp_requirements ? `✍️ Yêu cầu khác: ${session.jp_requirements}\n` : '') +
-    `━━━━━━━━━━━━━━━━\n` +
-    `💳 Phí đăng tin: **50.000đ** (1 vị trí, hiển thị 14 ngày)\n\n` +
-    `Gõ **thanh toán** để tiến hành ZaloPay.\n` +
-    `Gõ **hủy** để bỏ.`
-  );
-  await updateSession(zaloId, { step: 'jp_waiting_payment' });
+    `📋 Xác nhận tin đăng — ${shop.name}\n` +
+    `Liên hệ: ${shop.contact_name || ''}${shop.contact_phone ? ' · ' + shop.contact_phone : ''}\n\n` +
+    positions.map(describePosition).join('\n\n') +
+    `\n\nPhí: ${positions.length} vị trí × ${fmtVnd(PRICES.post_job)} = ${fmtVnd(total)}`);
+  return ui.ask(zaloId, `Thanh toán ${fmtVnd(total)} để kích hoạt tin?`, CONFIRM, { prefix: 'jp' });
 }
 
-// ============================================================
-// Lưu job_post sau khi thanh toán thành công
-// ============================================================
-async function saveJobPost(zaloId, transactionId) {
-  const session = await getSession(zaloId);
-  if (!session?.shopId) return null;
+// Lưu các vị trí (chưa kích hoạt) rồi tạo đơn ZaloPay cho cả tin
+async function payJobPost(zaloId, s, shop) {
+  const groupId = s.post_group_id || crypto.randomUUID();
   try {
-    const { data, error } = await supabase.from('job_posts').insert({
-      shop_id:      session.shopId,
-      role:         session.jp_role,
-      salary_min:   session.jp_sal_min,
-      salary_max:   session.jp_sal_max,
-      shift:        session.jp_shift,
-      requirements: session.jp_requirements,
-      status:       'open',
-    }).select().single();
-    if (error) throw error;
-    await clearSession(zaloId);
-    logger.info('Job post saved', { shopId: session.shopId, role: session.jp_role, jobPostId: data.id });
-    return data;
+    if (!s.post_group_id) {
+      const rows = (s.positions || []).map(p => ({
+        shop_id: shop.id, post_group_id: groupId,
+        role: p.role, role_label: p.role_label, branches: p.branches, slots: p.slots,
+        employment_type: p.employment_type, shifts: p.shifts, shift: (p.shifts || []).join(','),
+        work_hours: p.work_hours, days_off: p.days_off,
+        salary_unit: p.salary_unit, salary_min: p.salary_min, salary_max: p.salary_max,
+        extra_income: p.extra_income || [], benefits: p.benefits || [],
+        experience_req: p.experience_req,
+        min_experience_months: (C.EXPERIENCE_REQ.find(e => e.key === p.experience_req) || {}).months || 0,
+        gender_pref: p.gender_pref, other_reqs: p.other_reqs || [], start_when: p.start_when,
+        requirements: C.labelsOf(C.OTHER_REQS, p.other_reqs) || null,
+        status: 'pending_payment', payment_status: 'pending',
+      }));
+      const { error } = await supabase.from('job_posts').insert(rows);
+      if (error) throw error;
+      await updateSession(zaloId, { post_group_id: groupId });
+    }
+    const { initiateJobPostPayment } = require('./shop-payment');
+    const order = await initiateJobPostPayment(zaloId, shop.id, groupId, (s.positions || []).length);
+    if (order) await updateSession(zaloId, { step: 'j_wait_pay', order_url: order.order_url });
   } catch (err) {
     logger.error('Failed to save job post', { zaloId, error: err.message });
-    return null;
+    await sendText(zaloId, 'Có lỗi khi lưu tin 😕 Anh/chị gõ "thanh toán" để thử lại giúp em nhé!');
   }
 }
 
 // ============================================================
-// Xử lý lệnh của shop đã onboard
+// Lệnh của quán đã có hồ sơ
 // ============================================================
 async function handleShopCommands(zaloId, text, shop) {
-  const t = normalize(text);
-
-  if (t.includes('dang tin') || t.includes('tuyen') || t.includes('tim nhan vien') || t === 'cmd_post_job') {
+  const t = C.normalize(text);
+  if (t.includes('dang tin') || t.includes('tuyen') || t.includes('tim nhan vien') || t === 'cmd_post_job' || t === 'start') {
     return startJobPost(zaloId, shop);
   }
-
   if (t.includes('xem tin') || t.includes('tin dang') || t === 'cmd_view_posts') {
     return showShopJobPosts(zaloId, shop.id);
   }
-
-  if (t.includes('thanh toan') || t.includes('pay')) {
-    const session = await getSession(zaloId);
-    if (session?.step === 'jp_waiting_payment') {
-      const { createPaymentLink } = require('./shop-payment');
-      return createPaymentLink(zaloId, shop, session);
-    }
-  }
-
   if (t.includes('huy') || t === 'cancel') {
     await clearSession(zaloId);
-    await sendText(zaloId, 'Đã hủy. Gõ **đăng tin** bất cứ lúc nào để bắt đầu lại nhé!');
-    return;
+    return sendText(zaloId, 'Đã huỷ. Anh/chị gõ "đăng tin" bất cứ lúc nào để bắt đầu lại nhé!');
   }
-
-  // Default menu
-  await sendButtons(zaloId,
-    `Xin chào ${shop.name}! 🏪 Anh/chị cần gì?`,
-    [
-      { title: '📝 Đăng tin tuyển dụng mới', payload: 'cmd_post_job' },
-      { title: '📋 Xem tin đang tuyển',      payload: 'cmd_view_posts' },
-    ]
-  );
+  return sendButtons(zaloId, `Chào anh/chị, ${shop.name} cần em hỗ trợ gì ạ?`, [
+    { title: '📝 Đăng tin tuyển dụng mới', payload: 'cmd_post_job' },
+    { title: '📋 Xem tin đang tuyển',      payload: 'cmd_view_posts' },
+  ]);
 }
 
 async function showShopJobPosts(zaloId, shopId) {
   const { data: posts } = await supabase
     .from('job_posts')
-    .select('id, role, salary_min, status, created_at')
+    .select('id, role, role_label, slots, salary_min, salary_max, salary_unit, status, expires_at')
     .eq('shop_id', shopId)
-    .eq('status', 'open')
+    .eq('status', 'active')
     .order('created_at', { ascending: false })
-    .limit(5);
+    .limit(10);
 
   if (!posts || posts.length === 0) {
-    await sendText(zaloId, 'Quán chưa có tin tuyển dụng nào đang active.\n\nGõ **đăng tin** để đăng tin mới!');
-    return;
+    return sendText(zaloId, 'Quán chưa có tin tuyển dụng nào đang hiển thị.\n\nGõ "đăng tin" để đăng tin mới!');
   }
-
-  const lines = posts.map((p, i) => {
-    const role = ROLES[p.role] || p.role;
-    const sal  = p.salary_min ? `${(p.salary_min/1e6).toFixed(0)}tr+` : '?';
-    return `${i+1}. ${role} — ${sal}/tháng`;
-  }).join('\n');
-
-  await sendText(zaloId, `📋 Tin đang tuyển (${posts.length} tin):\n\n${lines}\n\nGõ **đăng tin** để thêm tin mới!`);
+  const lines = posts.map((p, i) =>
+    `${i + 1}. ${p.role_label || C.roleLabel(p.role)} × ${p.slots || 1} — ${C.fmtSalary(p.salary_min, p.salary_max, p.salary_unit || 'month')}` +
+    (p.expires_at ? ` (đến ${new Date(p.expires_at).toLocaleDateString('vi-VN')})` : '')).join('\n');
+  return sendText(zaloId, `📋 Vị trí đang tuyển (${posts.length}):\n\n${lines}\n\nGõ "đăng tin" để thêm tin mới!`);
 }
 
-module.exports = { handleShopMessage, saveJobPost };
+function fmtVnd(v) { return v.toLocaleString('vi-VN') + 'đ'; }
+
+module.exports = { handleShopMessage, getShopByZaloId, describePosition, shopBranches };
