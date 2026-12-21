@@ -194,6 +194,7 @@ function normalizeRole(role) {
   if (r.includes('pha chế') || r.includes('pha che') || r.includes('bartender') || r.includes('barista')) return 'pha_che';
   if (r.includes('thu ngân') || r.includes('thu ngan') || r.includes('cashier')) return 'thu_ngan';
   if (r.includes('quản lý') || r.includes('quan ly') || r.includes('manager')) return 'quan_ly';
+  if (r.includes('bán hàng') || r.includes('ban hang') || r.includes('sales')) return 'ban_hang';
   return r;
 }
 

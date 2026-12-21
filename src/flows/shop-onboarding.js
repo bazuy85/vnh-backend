@@ -17,6 +17,7 @@ const ROLES = {
   'bartender': 'Bartender / Pha chế',
   'thu_ngan':  'Thu ngân',
   'quan_ly':   'Quản lý / Trưởng ca',
+  'ban_hang':  'Bán hàng',
 };
 
 const SHIFTS = {
@@ -38,6 +39,7 @@ function detectRole(text) {
   if (t.includes('bar') || t.includes('pha che') || t === '3') return 'bartender';
   if (t.includes('thu ngan') || t === '4') return 'thu_ngan';
   if (t.includes('quan ly') || t.includes('truong ca') || t === '5') return 'quan_ly';
+  if (t.includes('ban hang') || t === '6') return 'ban_hang';
   return null;
 }
 
@@ -107,14 +109,20 @@ async function startShopProfile(zaloId, displayName) {
   const name = displayName ? `, ${displayName.split(' ').pop()}` : '';
 
   await sendText(zaloId,
-    `Chào bạn${name}! 👋 Mình là Việc Nhà Hàng.\n\n` +
-    `Mình giúp quán F&B tìm nhân viên nhanh — không qua trung gian, tự động lọc theo vị trí và khoảng cách.\n\n` +
+    `Chào anh/chị${name}! 👋 Mình là Việc Nhà Hàng.\n\n` +
+    `Mình giúp quán F&B tại Hà Nội tìm nhân viên nhanh — không qua trung gian, tự động lọc theo vị trí và khoảng cách.\n\n` +
     `Phí đăng tin: **50.000đ/vị trí** (tin hiển thị 14 ngày)\n` +
     `Mở liên lạc ứng viên: **20.000đ/lần**, chỉ trả khi quán muốn liên hệ\n\n` +
     `Đầu tiên, cho mình biết thêm về quán nhé! 📋`
   );
 
-  await sendText(zaloId, '📌 Bước 1/3 — Quán của bạn tên là gì?');
+  await sendText(zaloId,
+    `📌 Anh/chị lưu ý giúp em:\n\n` +
+    `Mỗi quán trên Việc Nhà Hàng có một điểm uy tín. Thông tin quán và tin tuyển (địa chỉ, lương, ca làm, quyền lợi…) cần đúng với thực tế. ` +
+    `Nếu ứng viên phản ánh thông tin sai lệch, điểm uy tín của quán sẽ bị trừ và quán có thể bị hạn chế đăng tin, mở hồ sơ ở những lần sau.`
+  );
+
+  await sendText(zaloId, '📌 Bước 1/3 — Quán của anh/chị tên là gì?');
 }
 
 async function processShopProfile(zaloId, text, session) {
@@ -125,8 +133,8 @@ async function processShopProfile(zaloId, text, session) {
     await updateSession(zaloId, { step: 'q2_address', shop_name: text.trim() });
     await sendText(zaloId,
       `✅ Tên quán: **${text.trim()}**\n\n` +
-      `📌 Bước 2/3 — Địa chỉ quán ở đâu? (kèm quận)\n` +
-      `Ví dụ: 123 Lý Tự Trọng, Quận 1`
+      `📌 Bước 2/3 — Địa chỉ quán ở đâu? (số nhà, đường, phường, quận)\n` +
+      `Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`
     );
     return;
   }
@@ -136,15 +144,25 @@ async function processShopProfile(zaloId, text, session) {
     // Trích quận từ địa chỉ
     const addressLower = text.toLowerCase();
     let district = null;
+    // Dịch vụ tạm thời chỉ hoạt động tại Hà Nội; dùng tên quận/huyện trước sáp nhập
     const districtPatterns = [
-      'quận 1', 'quận 2', 'quận 3', 'quận 4', 'quận 5',
-      'quận 6', 'quận 7', 'quận 8', 'quận 9', 'quận 10',
-      'quận 11', 'quận 12', 'bình thạnh', 'gò vấp', 'phú nhuận',
-      'tân bình', 'tân phú', 'bình tân', 'thủ đức', 'bình dương',
-      'hóc môn', 'củ chi', 'nhà bè', 'cần giờ', 'bình chánh',
+      'ba đình', 'hoàn kiếm', 'tây hồ', 'long biên', 'cầu giấy', 'đống đa',
+      'hai bà trưng', 'hoàng mai', 'thanh xuân', 'nam từ liêm', 'bắc từ liêm', 'hà đông',
+      'sơn tây', 'thanh trì', 'gia lâm', 'đông anh', 'sóc sơn', 'mê linh', 'hoài đức',
+      'đan phượng', 'thường tín', 'thanh oai', 'chương mỹ', 'quốc oai', 'thạch thất',
+      'phúc thọ', 'ba vì', 'mỹ đức', 'ứng hòa', 'phú xuyên',
     ];
+    const addressNorm = normalize(text);
     for (const d of districtPatterns) {
-      if (addressLower.includes(d)) { district = d; break; }
+      if (addressLower.includes(d) || addressNorm.includes(normalize(d))) { district = d; break; }
+    }
+    if (!district) {
+      await sendText(zaloId,
+        `Mình chưa nhận ra quận/huyện trong địa chỉ này 😅\n\n` +
+        `Hiện Việc Nhà Hàng mới nhận tin của quán tại Hà Nội. Anh/chị gõ lại địa chỉ kèm tên quận nhé!\n` +
+        `Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`
+      );
+      return;
     }
 
     await updateSession(zaloId, { step: 'q3_shop_type', address: text.trim(), district });
@@ -216,7 +234,7 @@ async function completeShopProfile(zaloId) {
       `🏪 Quán: ${session.shop_name}\n` +
       `📍 Địa chỉ: ${session.address}\n` +
       `━━━━━━━━━━━━━━━━\n\n` +
-      `Bây giờ bạn có thể đăng tin tuyển dụng!\n\n` +
+      `Bây giờ anh/chị có thể đăng tin tuyển dụng!\n\n` +
       `Gõ **đăng tin** để bắt đầu (phí 50.000đ/vị trí) ✅`
     );
     logger.info('Shop profile completed', { zaloId, shopName: session.shop_name });
@@ -240,6 +258,7 @@ async function startJobPost(zaloId, shop) {
       { title: '🍹 Bartender / Pha chế',       payload: 'role_bartender' },
       { title: '💰 Thu ngân',                  payload: 'role_thu_ngan' },
       { title: '📋 Quản lý / Trưởng ca',       payload: 'role_quan_ly' },
+      { title: '🛍️ Bán hàng',                  payload: 'role_ban_hang' },
     ]
   );
 }
@@ -297,7 +316,7 @@ async function processJobPost(zaloId, text, session, shop) {
       [salMin, salMax] = salMap[text];
     } else if (text === 'sal_tl') {
       await updateSession(zaloId, { step: 'jp_salary_input' });
-      await sendText(zaloId, 'Bạn gõ mức lương cụ thể nhé! Ví dụ: "5 triệu", "5-7 triệu"');
+      await sendText(zaloId, 'Anh/chị gõ mức lương cụ thể nhé! Ví dụ: "5 triệu", "5-7 triệu"');
       return;
     } else {
       const nums = text.match(/\d[\d,\.]+/g);
@@ -305,7 +324,7 @@ async function processJobPost(zaloId, text, session, shop) {
         salMin = parseSalary(nums[0]) || 0;
         salMax = nums[1] ? parseSalary(nums[1]) || salMin : salMin;
       }
-      if (!salMin) { await sendText(zaloId, 'Bạn nhập lương hoặc bấm nút nhé!'); return; }
+      if (!salMin) { await sendText(zaloId, 'Anh/chị nhập lương hoặc bấm nút nhé!'); return; }
     }
     await updateSession(zaloId, { step: 'jp_shifts', jp_sal_min: salMin, jp_sal_max: salMax });
     const salText = salMax > salMin ? `${salMin/1e6}–${salMax/1e6} triệu` : `${salMin/1e6} triệu`;
@@ -463,7 +482,7 @@ async function handleShopCommands(zaloId, text, shop) {
 
   // Default menu
   await sendButtons(zaloId,
-    `Xin chào ${shop.name}! 🏪 Bạn cần gì?`,
+    `Xin chào ${shop.name}! 🏪 Anh/chị cần gì?`,
     [
       { title: '📝 Đăng tin tuyển dụng mới', payload: 'cmd_post_job' },
       { title: '📋 Xem tin đang tuyển',      payload: 'cmd_view_posts' },

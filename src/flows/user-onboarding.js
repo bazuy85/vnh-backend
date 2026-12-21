@@ -15,6 +15,7 @@ const ROLES = {
   'bartender': 'Bartender / Pha chế',
   'thu_ngan':  'Thu ngân',
   'quan_ly':   'Quản lý / Trưởng ca',
+  'ban_hang':  'Bán hàng',
 };
 
 const SHIFTS = {
@@ -36,6 +37,7 @@ function detectRole(text) {
   if (t.includes('bar') || t.includes('pha che') || t === '3') return 'bartender';
   if (t.includes('thu ngan') || t === '4') return 'thu_ngan';
   if (t.includes('quan ly') || t.includes('truong ca') || t === '5') return 'quan_ly';
+  if (t.includes('ban hang') || t === '6') return 'ban_hang';
   return null;
 }
 
@@ -94,8 +96,14 @@ async function startOnboarding(zaloId, displayName) {
 
   await sendText(zaloId,
     `Chào bạn${name}! 👋 Mình là Việc Nhà Hàng.\n\n` +
-    `Chỉ cần trả lời 5 câu hỏi nhanh (~2 phút), mình sẽ tự động tìm quán F&B phù hợp cho bạn.\n\n` +
+    `Chỉ cần trả lời 5 câu hỏi nhanh (~2 phút), mình sẽ tự động tìm quán F&B tại Hà Nội phù hợp cho bạn.\n\n` +
     `Bắt đầu nhé! 🚀`
+  );
+
+  await sendText(zaloId,
+    `📌 Trước khi bắt đầu, bạn lưu ý giúp mình:\n\n` +
+    `Mỗi tài khoản trên Việc Nhà Hàng có một điểm uy tín. Bạn hãy khai đúng thông tin của mình (vị trí, kinh nghiệm, số điện thoại…). ` +
+    `Nếu quán phản ánh thông tin sai sự thật, hoặc bạn nhận hẹn mà không đến, điểm uy tín sẽ bị trừ và bạn có thể bị hạn chế nhận việc ở những lần sau.`
   );
 
   await sendButtons(zaloId, '📌 Câu 1/5 — Bạn muốn làm vị trí gì?', [
@@ -104,6 +112,7 @@ async function startOnboarding(zaloId, displayName) {
     { title: '🍹 Bartender / Pha chế',       payload: 'role_bartender' },
     { title: '💰 Thu ngân',                  payload: 'role_thu_ngan' },
     { title: '📋 Quản lý / Trưởng ca',       payload: 'role_quan_ly' },
+    { title: '🛍️ Bán hàng',                  payload: 'role_ban_hang' },
   ]);
 }
 
@@ -193,8 +202,8 @@ async function processOnboardingStep(zaloId, text, session) {
     const shiftText = shifts.map(s => SHIFTS[s]).join(', ');
     await sendText(zaloId,
       `✅ Ca làm: ${shiftText}\n\n` +
-      `📌 Câu 5/5 — Bạn ở quận/huyện nào tại TP.HCM?\n\n` +
-      `Gõ tên quận nhé! Ví dụ: Quận 1, Bình Thạnh, Gò Vấp, Thủ Đức...`
+      `📌 Câu 5/5 — Bạn ở quận/huyện nào tại Hà Nội?\n\n` +
+      `Gõ tên quận (và phường nếu có) nhé! Ví dụ: Hoàng Mai, Đống Đa, Cầu Giấy, P. Tương Mai...`
     );
     return;
   }
@@ -202,7 +211,7 @@ async function processOnboardingStep(zaloId, text, session) {
   // Q5: Khu vực
   if (step === 'q5_location') {
     const location = text.trim();
-    if (location.length < 2) { await sendText(zaloId, 'Bạn gõ tên quận nhé! Ví dụ: Quận 1, Bình Thạnh...'); return; }
+    if (location.length < 2) { await sendText(zaloId, 'Bạn gõ tên quận nhé! Ví dụ: Hoàng Mai, Đống Đa, Cầu Giấy...'); return; }
     await updateSession(zaloId, { location });
     return completeOnboarding(zaloId);
   }

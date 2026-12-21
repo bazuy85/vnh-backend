@@ -120,7 +120,7 @@ async function activateJobPost(zaloId, shopId, jobPostId, zpTransId) {
     .eq('id', jobPostId);
 
   await sendText(zaloId,
-    `✅ Thanh toán thành công!\n\nTin tuyển dụng của bạn đã được đăng lên hệ thống.\n\nChúng tôi sẽ bắt đầu ghép ứng viên phù hợp và thông báo cho bạn trong 24 giờ. 🎯`
+    `✅ Thanh toán thành công!\n\nTin tuyển dụng của anh/chị đã được đăng lên hệ thống.\n\nChúng tôi sẽ bắt đầu ghép ứng viên phù hợp và thông báo cho anh/chị trong 24 giờ. 🎯`
   );
   logger.info('Job post activated', { jobPostId, shopId, zpTransId });
 }
