@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Việc Nhà Hàng — Kết nối nhanh nhân sự F&amp;B tại Hà Nội qua Zalo</title>
+<meta name="description" content="Chủ quán đăng tin tuyển phục vụ, bán hàng, pha chế, bếp… ngay trên Zalo. Ứng viên tạo hồ sơ miễn phí trong 2 phút. Chỉ hoạt động tại Hà Nội.">
+<meta property="og:title" content="Việc Nhà Hàng — Kết nối nhanh nhân sự F&amp;B">
+<meta property="og:description" content="Tuyển người cho nhà hàng, quán ăn, quán cafe tại Hà Nội — chỉ cần nhắn Zalo.">
+<link rel="icon" type="image/png" href="/assets/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#6E1020; --brand-2:#8E1B2E; --brand-dark:#4A0A15;
+  --cream:#FBF7F2; --paper:#F4ECE3; --ink:#2A1A1D; --muted:#6F6266; --line:#EADFD5;
+  --gold:#C99A5B; --zalo:#0068FF; --ok:#1C7A3D;
+  --radius:18px; --shadow:0 18px 50px rgba(74,10,21,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--cream);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.serif{font-family:Lora,Georgia,serif}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--gold)}
+h1,h2,h3{font-family:Montserrat,"Be Vietnam Pro",sans-serif;line-height:1.18;letter-spacing:-.01em}
+h2.title{font-size:clamp(28px,3.6vw,42px);font-weight:800;color:var(--brand-dark);margin:12px 0 14px}
+.lead{font-size:17px;color:var(--muted);max-width:640px}
+.center{text-align:center}.center .lead{margin:0 auto}
+section{padding:96px 0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 24px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .15s,box-shadow .15s,background .15s;cursor:pointer;border:0}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 10px 24px rgba(110,16,32,.28)}
+.btn-primary:hover{background:var(--brand-2)}
+.btn-ghost{background:#fff;color:var(--brand);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--brand)}
+.btn-zalo{background:var(--zalo);color:#fff;box-shadow:0 10px 24px rgba(0,104,255,.25)}
+.zalo-ic{width:22px;height:22px;border-radius:6px;background:#fff;color:var(--zalo);font:800 10px/22px Montserrat,sans-serif;text-align:center}
+
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(251,247,242,.86);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.scrolled{border-bottom-color:var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:72px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img.mark{height:34px;width:auto}
+.brand img.word{height:17px;width:auto}
+.nav ul{display:flex;gap:26px;list-style:none;margin-left:auto;font-size:14.5px;font-weight:500;color:#4b3c40}
+.nav ul a:hover{color:var(--brand)}
+.nav .btn{padding:10px 18px;font-size:14px}
+.menu-btn{display:none;margin-left:auto;background:none;border:0;font-size:26px;color:var(--brand);cursor:pointer}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:72px 0 96px}
+.hero::before{content:"";position:absolute;right:-220px;top:-160px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#f3dfd6 0,#f6e9e0 45%,transparent 70%);z-index:-1}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;font-size:13.5px;font-weight:500;color:#5a4a4e}
+.pill b{white-space:nowrap;background:var(--brand);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.hero h1{font-size:clamp(36px,5vw,60px);font-weight:800;color:var(--brand-dark);margin:22px 0 18px}
+.hero h1 em{font-family:Lora,serif;font-style:italic;font-weight:600;color:var(--brand-2)}
+.hero p.lead{font-size:18.5px}
+.hero .ctas{display:flex;gap:14px;flex-wrap:wrap;margin:32px 0 34px}
+.facts{display:flex;gap:28px;flex-wrap:wrap}
+.fact{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#4b3c40}
+.fact .ic{width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:17px}
+
+.hero-visual{position:relative;height:560px}
+.hv-card{position:absolute;background:#fff;border-radius:22px;box-shadow:var(--shadow);border:1px solid #f0e6dd}
+.hv-main{left:8%;right:4%;top:40px;padding:22px 22px 18px}
+.hv-head{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid #f3ebe4}
+.hv-av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#b23a4c);color:#fff;font:800 19px/46px Montserrat;text-align:center}
+.hv-name{font-weight:700;font-size:16px}
+.hv-loc{font-size:12.5px;color:var(--muted)}
+.hv-score{margin-left:auto;background:#fbeeee;color:var(--brand);font-weight:700;font-size:13px;padding:5px 12px;border-radius:10px}
+.hv-list{list-style:none;padding:14px 0 6px;font-size:14px}
+.hv-list li{padding:4px 0;display:flex;gap:8px}
+.hv-list .g{color:var(--ok)}.hv-list .i{color:#1f4f8a}.hv-list .w{color:#a4640a}
+.hv-btn{margin-top:10px;background:var(--brand);color:#fff;text-align:center;border-radius:12px;padding:11px;font-weight:600;font-size:14px}
+.hv-chip{position:absolute;background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:12px 16px;font-size:13.5px;display:flex;gap:10px;align-items:center;border:1px solid #f0e6dd;animation:float 6s ease-in-out infinite}
+.hv-chip .n{font:800 22px Montserrat;color:var(--brand)}
+.hv-c1{left:-10px;top:330px}
+.hv-c2{right:-6px;top:0;animation-delay:-2s}
+.hv-c3{left:16%;bottom:6px;animation-delay:-4s}
+.hv-zns{background:#fff8e8;border-color:#f2dfae}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* positions marquee */
+.strip{background:var(--brand-dark);color:#f6e7e0;padding:18px 0;overflow:hidden}
+.marquee{display:flex;gap:48px;width:max-content;animation:scroll 38s linear infinite;font-family:Montserrat;font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+.marquee span{display:flex;align-items:center;gap:48px;white-space:nowrap}
+.marquee span::after{content:"✦";color:var(--gold)}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* how */
+.how-tabs{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px;margin:30px 0 40px}
+.how-tabs button{border:0;background:none;padding:11px 22px;border-radius:999px;font:600 15px "Be Vietnam Pro";color:#5a4a4e;cursor:pointer}
+.how-tabs button.on{background:var(--brand);color:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;text-align:left}
+.steps[hidden]{display:none}
+.step{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px 22px;position:relative;transition:transform .2s,box-shadow .2s}
+.step:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.step .no{font:800 15px Montserrat;color:#fff;background:var(--brand);width:36px;height:36px;border-radius:11px;display:grid;place-items:center;margin-bottom:18px}
+.step h3{font-size:17.5px;color:var(--brand-dark);margin-bottom:8px}
+.step p{font-size:14.5px;color:var(--muted)}
+.step .tagp{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--brand);background:#fbeeee;border-radius:8px;padding:3px 10px}
+
+/* demo */
+.demo{background:linear-gradient(180deg,var(--paper),var(--cream))}
+.demo-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:56px;align-items:center;margin-top:44px}
+.flows{display:flex;flex-direction:column;gap:22px}
+.flow-group h4{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600}
+.flow-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:9px;cursor:pointer;font:500 15px "Be Vietnam Pro";color:var(--ink);transition:.15s}
+.flow-btn:hover{border-color:#d9b9b5}
+.flow-btn .num{flex-shrink:0;width:30px;height:30px;border-radius:9px;background:var(--paper);display:grid;place-items:center;font:700 13px Montserrat;color:var(--brand)}
+.flow-btn.active{border-color:var(--brand);background:#fff;box-shadow:0 8px 22px rgba(110,16,32,.12)}
+.flow-btn.active .num{background:var(--brand);color:#fff}
+.flow-btn small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.flow-desc{background:#fff;border-left:3px solid var(--gold);border-radius:0 12px 12px 0;padding:14px 18px;font-size:14px;color:#55464a}
+.flow-desc b{display:block;color:var(--brand-dark);font-size:15px;margin-bottom:4px}
+.demo-ctrl{display:flex;gap:10px;margin-top:4px}
+.demo-ctrl button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px;font:600 14px "Be Vietnam Pro";color:#4b3c40;cursor:pointer}
+.demo-ctrl button:hover{border-color:var(--brand);color:var(--brand)}
+.phone-wrap{display:flex;justify-content:center;position:relative}
+.phone-wrap::before{content:"";position:absolute;inset:40px -10px -10px;background:radial-gradient(circle,rgba(110,16,32,.18),transparent 65%);filter:blur(20px);z-index:0}
+.note{font-size:12.5px;color:var(--muted);text-align:center;margin-top:16px}
+
+/* phone (Zalo) */
+.phone{position:relative;z-index:1;width:375px;height:742px;background:#111;border-radius:48px;padding:11px;box-shadow:0 30px 70px rgba(40,10,15,.35)}
+.screen{width:100%;height:100%;background:#e8ecf2;border-radius:38px;overflow:hidden;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1a1a1a}
+.statusbar{background:var(--zalo);color:#fff;font-size:11px;padding:10px 24px 2px;display:flex;justify-content:space-between}
+.oahdr{background:var(--zalo);color:#fff;padding:8px 14px 12px;display:flex;align-items:center;gap:10px}
+.oaav{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;flex-shrink:0}
+.oaav img{width:24px}
+.oaname{font-weight:800;font-size:14px;display:flex;align-items:center;gap:5px}
+.badge{background:#ffce3d;color:#7a5a00;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px}
+.oast{font-size:10px;opacity:.85}
+.chat{flex:1;overflow-y:auto;padding:12px 11px 16px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.chat::-webkit-scrollbar{width:3px}.chat::-webkit-scrollbar-thumb{background:#c7cfda;border-radius:2px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:7px;align-items:flex-end;animation:pop .2s ease}
+.row.user{justify-content:flex-end}
+.mav{width:25px;height:25px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex-shrink:0}
+.mav img{width:15px}
+.bubble{max-width:78%;padding:8px 11px;border-radius:14px;font-size:13px;line-height:1.5}
+.row.oa .bubble{background:#fff;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.row.user .bubble{background:#d3e7ff;border-bottom-right-radius:4px;color:#0b2e55}
+.sysmsg{text-align:center;font-size:10.5px;color:#7a8592;background:#dde3ec;align-self:center;padding:3px 11px;border-radius:9px;max-width:90%;animation:pop .2s ease}
+.typing{display:flex;gap:4px;padding:10px 13px;background:#fff;border-radius:14px;border-bottom-left-radius:4px;width:fit-content}
+.typing span{width:5px;height:5px;background:#c0cad3;border-radius:50%;animation:blink 1.1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-left:32px;animation:pop .2s ease}
+.chip{border:1.5px solid var(--zalo);color:var(--zalo);background:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:500}
+.chip.chosen{background:var(--zalo);color:#fff;font-weight:700}
+.chips.done .chip:not(.chosen){opacity:.3;border-color:#b9c6d6;color:#7d8896}
+.chips .chip.xong{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;opacity:1!important}
+.chips .mhint{width:100%;font-size:10.5px;color:#8a94a0;margin-bottom:-2px}
+.zns{align-self:stretch;margin:2px 5px;background:#fff8e8;border:1px solid #f2dfae;border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.5;animation:pop .2s ease}
+.zns .ztag{display:inline-block;background:var(--brand);color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;margin-bottom:4px;letter-spacing:.04em}
+.zns .zmsg{color:#4a3000}
+.ivprog{align-self:stretch;margin:2px 5px;background:#f0f5ff;border:1px solid #b8d0ff;border-radius:10px;padding:8px 11px;font-size:11.5px;animation:pop .2s ease}
+.ivprog .ivtag{display:inline-block;background:var(--zalo);color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:4px;margin-bottom:4px}
+.cand-card{background:#fff;border-radius:14px;border-bottom-left-radius:4px;box-shadow:0 2px 7px rgba(0,0,0,.09);max-width:86%;overflow:hidden;font-size:12.5px;animation:pop .2s ease}
+.cand-card .ch{padding:10px 12px 8px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid #f0f2f5}
+.cand-card .cav{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#b23a4c);color:#fff;font-weight:900;font-size:16px;display:grid;place-items:center;flex-shrink:0}
+.cand-card .cmeta{flex:1}
+.cand-card .cname{font-weight:800;font-size:14px}
+.cand-card .cloc{font-size:11px;color:#6b7683;margin-top:1px}
+.cand-card .cscore{background:#fbeeee;color:var(--brand);font-weight:800;font-size:12px;border-radius:8px;padding:3px 9px;white-space:nowrap}
+.cand-card .cb{padding:8px 12px}
+.cand-card .cl{padding:2px 0;font-size:12px;line-height:1.45}
+.cand-card .cl.good{color:var(--ok)}.cand-card .cl.warn{color:#a4640a}.cand-card .cl.info{color:#0a4a8a}
+.cand-card .cbtns{display:flex;flex-direction:column}
+.cand-card .cbtns button{border:none;background:none;padding:9px 12px;font-size:12.5px;border-top:1px solid #f0f2f5;font-family:inherit}
+.cand-card .cbtns .cpri{color:#fff;background:var(--brand);font-weight:700}
+.cand-card .cbtns .cgh{color:var(--brand)}
+.cand-card .cbtns .cmu{color:#9aa4b0}
+.pay{background:#fff;border-radius:14px;border-bottom-left-radius:4px;box-shadow:0 2px 7px rgba(0,0,0,.09);max-width:78%;overflow:hidden;animation:pop .2s ease}
+.pay .ph{background:#0a2a66;color:#fff;padding:8px 12px;font-size:11px;display:flex;align-items:center;gap:6px}
+.pay .ph .zp{background:#00c3ff;color:#003d5c;font-weight:900;font-size:9px;padding:2px 5px;border-radius:3px}
+.pay .amt{font-size:22px;font-weight:900;color:#0a2a66;padding:10px 12px 2px}
+.pay .pn{font-size:11px;color:#6b7683;padding:0 12px 10px;line-height:1.45}
+.pay .pact{display:block;width:calc(100% - 24px);margin:0 12px 12px;padding:9px;border:none;border-radius:9px;background:var(--zalo);color:#fff;font-weight:800;font-size:12.5px;font-family:inherit}
+.pay .pact.done{background:#e6f6ec;color:var(--ok)}
+.contact{background:#fff;border:1.5px solid #f1d6d6;border-radius:14px;max-width:76%;padding:11px 13px;animation:pop .2s ease}
+.contact .cttl{font-size:10px;font-weight:800;color:var(--brand);letter-spacing:.05em;margin-bottom:6px}
+.contact .cnm{font-weight:800;font-size:14px}
+.contact .cph{color:#33404e;margin:3px 0 9px;font-size:12.5px}
+.contact .czbtns{display:flex;gap:7px}
+.contact .czbtn{background:var(--zalo);color:#fff;border-radius:8px;padding:6px 13px;font-size:12px;font-weight:700}
+.contact .czalt{background:#f0f2f5;color:#33404e;border-radius:8px;padding:6px 13px;font-size:12px}
+.inputbar{background:#fff;padding:9px 11px;display:flex;align-items:center;gap:7px;border-top:1px solid #e3e6ea}
+.inputbar .ifield{flex:1;background:#f0f2f5;border-radius:18px;padding:7px 13px;font-size:12.5px;color:#9aa4b0}
+
+/* features */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
+.feat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px}
+.feat .fi{width:48px;height:48px;border-radius:14px;background:var(--paper);display:grid;place-items:center;font-size:22px;margin-bottom:18px}
+.feat h3{font-size:17.5px;color:var(--brand-dark);margin-bottom:8px}
+.feat p{font-size:14.5px;color:var(--muted)}
+.feat.dark{background:var(--brand);border-color:var(--brand);color:#f8e9e4}
+.feat.dark h3{color:#fff}.feat.dark p{color:#efd2cc}.feat.dark .fi{background:rgba(255,255,255,.12)}
+
+/* pricing */
+.pricing{background:var(--brand-dark);color:#f6e7e0;position:relative;overflow:hidden}
+.pricing::after{content:"";position:absolute;right:-120px;bottom:-140px;width:520px;height:420px;background:url("/assets/logo-mark-white.png") no-repeat center/contain;opacity:.05}
+.pricing h2.title{color:#fff}.pricing .lead{color:#dcbfb8}.pricing .eyebrow{color:var(--gold)}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:48px;position:relative;z-index:1}
+.price{background:#fff;color:var(--ink);border-radius:22px;padding:32px 28px;display:flex;flex-direction:column}
+.price.hl{background:linear-gradient(160deg,#fff 0,#fff6f0 100%);outline:2px solid var(--gold);position:relative}
+.price.hl::before{content:"Chủ quán dùng nhiều nhất";position:absolute;top:-13px;left:28px;background:var(--gold);color:#3a2408;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px}
+.price h3{font-size:18px;color:var(--brand-dark)}
+.price .who{font-size:13px;color:var(--muted);margin-top:2px}
+.price .amt{font:800 44px Montserrat;color:var(--brand);margin:20px 0 2px;letter-spacing:-.02em}
+.price .amt small{font:500 15px "Be Vietnam Pro";color:var(--muted);letter-spacing:0}
+.price ul{list-style:none;margin:18px 0 26px;font-size:14.5px;flex:1}
+.price li{padding:7px 0;display:flex;gap:10px;border-top:1px dashed #eee3da}
+.price li::before{content:"✓";color:var(--ok);font-weight:700}
+.price .btn{width:100%}
+
+/* trust */
+.trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.score{background:#fff;border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:var(--shadow)}
+.score-top{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--brand) 0 86%,#f1e6de 86% 100%);display:grid;place-items:center}
+.ring span{width:72px;height:72px;border-radius:50%;background:#fff;display:grid;place-items:center;font:800 24px Montserrat;color:var(--brand)}
+.score-top b{font-size:17px;display:block}
+.score-top small{color:var(--muted);font-size:13.5px}
+.srow{display:flex;justify-content:space-between;font-size:14px;padding:10px 0;border-top:1px solid #f3ebe4}
+.srow .p{color:var(--ok);font-weight:600}.srow .m{color:#b0262f;font-weight:600}
+.trust-list{list-style:none;margin-top:24px}
+.trust-list li{display:flex;gap:14px;padding:12px 0}
+.trust-list .ti{flex-shrink:0;width:40px;height:40px;border-radius:12px;background:#fbeeee;display:grid;place-items:center;font-size:18px}
+.trust-list b{display:block;color:var(--brand-dark)}
+.trust-list p{font-size:14.5px;color:var(--muted)}
+
+/* faq */
+.faq{max-width:820px;margin:40px auto 0}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:0 22px}
+.faq summary{cursor:pointer;list-style:none;padding:18px 0;font-weight:600;font-size:16px;display:flex;justify-content:space-between;gap:16px;color:var(--brand-dark)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:600 22px Montserrat;color:var(--brand);line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 0 18px;color:var(--muted);font-size:15px}
+
+/* cta + footer */
+.cta{padding:0 0 96px}
+.cta-box{background:linear-gradient(120deg,var(--brand) 0,#8e1b2e 60%,#a12b3d 100%);border-radius:28px;padding:56px;display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center;color:#fff;position:relative;overflow:hidden}
+.cta-box::after{content:"";position:absolute;right:30px;top:-30px;width:300px;height:240px;background:url("/assets/logo-mark-white.png") no-repeat center/contain;opacity:.09}
+.cta-box h2{font-size:clamp(26px,3vw,36px);font-weight:800}
+.cta-box p{color:#f3d6d0;margin-top:10px}
+.cta-btns{display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+.cta-btns .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+footer{background:#24110F;color:#cdb7b1;padding:64px 0 28px;font-size:14px}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
+.foot img{height:auto;width:200px;margin-bottom:16px}
+.foot h4{color:#fff;font-size:14px;margin-bottom:14px;font-family:Montserrat}
+.foot ul{list-style:none}.foot li{padding:4px 0}
+.foot a:hover{color:#fff}
+.copy{border-top:1px solid #3a2420;margin-top:40px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:#9c837d}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+
+/* responsive */
+@media (max-width:1020px){
+  .hero-grid,.demo-grid,.trust-grid,.cta-box{grid-template-columns:1fr}
+  .hero-visual{height:520px;max-width:520px;margin:0 auto;width:100%}
+  .steps{grid-template-columns:1fr 1fr}
+  .feat-grid,.price-grid{grid-template-columns:1fr 1fr}
+  .foot{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  section{padding:68px 0}
+  .nav ul,.nav .btn{display:none}
+  .menu-btn{display:block}
+  .nav.open ul{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:var(--cream);padding:18px 24px 24px;gap:16px;border-bottom:1px solid var(--line)}
+  .steps,.feat-grid,.price-grid,.foot{grid-template-columns:1fr}
+  .hero{padding:44px 0 70px}
+  .hero-visual{height:470px}
+  .hv-main{left:0;right:0}
+  .hero-visual{height:520px}.hv-c1{left:auto;right:0;top:auto;bottom:0}.hv-c3{display:none}
+  .phone{width:340px;height:680px}
+  .cta-box{padding:36px 26px}
+  .how-tabs button{padding:10px 14px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="wrap nav" id="nav">
+    <a href="#top" class="brand" aria-label="Việc Nhà Hàng">
+      <img class="mark" src="/assets/logo-mark.png" alt="">
+      <img class="word" src="/assets/logo-word.png" alt="Việc Nhà Hàng">
+    </a>
+    <ul>
+      <li><a href="#cach-hoat-dong">Cách hoạt động</a></li>
+      <li><a href="#demo">Xem chatbot</a></li>
+      <li><a href="#bang-gia">Bảng giá</a></li>
+      <li><a href="#uy-tin">Điểm uy tín</a></li>
+      <li><a href="#hoi-dap">Hỏi đáp</a></li>
+    </ul>
+    <a class="btn btn-primary" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">Nhắn Zalo ngay</a>
+    <button class="menu-btn" aria-label="Mở menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="rv">
+      <span class="pill"><b>Hà Nội</b> Hiện chỉ hoạt động tại các quận nội thành Hà Nội</span>
+      <h1>Tuyển người cho quán, <em>chỉ cần nhắn Zalo</em></h1>
+      <p class="lead">Chủ quán đăng tin trong vài phút, nhận hồ sơ ứng viên gần quán đã được AI phỏng vấn sẵn. Ứng viên bấm chọn 2 phút là có hồ sơ, không cần CV, hoàn toàn miễn phí.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">🏪 Tôi là chủ quán — Đăng tin</a>
+        <a class="btn btn-ghost" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">👨‍🍳 Tôi đang tìm việc</a>
+      </div>
+      <div class="facts">
+        <div class="fact"><span class="ic">⚡</span>Hồ sơ trong 2 phút</div>
+        <div class="fact"><span class="ic">🤖</span>AI phỏng vấn sẵn</div>
+        <div class="fact"><span class="ic">📍</span>Ghép theo quận, phường</div>
+      </div>
+    </div>
+
+    <div class="hero-visual rv" aria-hidden="true">
+      <div class="hv-chip hv-c2 hv-zns">🔔 <div><b>Có ứng viên mới</b><br><span style="color:#7a5a00">Phục vụ bàn · cách quán 1,5km</span></div></div>
+      <div class="hv-card hv-main">
+        <div class="hv-head">
+          <div class="hv-av">H</div>
+          <div><div class="hv-name">H. — Nam, 24 tuổi</div><div class="hv-loc">📍 P. Tương Mai, Q. Hoàng Mai</div></div>
+          <div class="hv-score">Match 82%</div>
+        </div>
+        <ul class="hv-list">
+          <li class="g">✅ 8 tháng phục vụ nhà hàng hải sản</li>
+          <li class="g">✅ Làm được ca gãy, làm được Tết</li>
+          <li class="g">✅ Đi làm được ngay</li>
+          <li class="i">ℹ️ Lương mong muốn từ 7 triệu — quán trả 7–8 triệu ✓</li>
+          <li class="w">⚠️ Nghỉ chỗ cũ vì đổi ca đột xuất</li>
+        </ul>
+        <div class="hv-btn">Mở thông tin liên hệ — 20.000đ</div>
+      </div>
+      <div class="hv-chip hv-c1"><span class="n">2’</span><div>Ứng viên tạo hồ sơ<br><span style="color:var(--muted)">chỉ bằng nút bấm</span></div></div>
+      <div class="hv-chip hv-c3"><span class="n">0đ</span><div>Xem tóm tắt hồ sơ<br><span style="color:var(--muted)">trước khi trả phí</span></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="strip"><div class="marquee">
+  <span>Phục vụ bàn</span><span>Bán hàng</span><span>Pha chế / Barista</span><span>Thu ngân</span><span>Order</span><span>Phụ bếp</span><span>Bếp chính</span><span>Rửa bát</span><span>Tạp vụ</span><span>Trưởng ca</span><span>Quản lý nhà hàng</span><span>Phục vụ bàn</span><span>Bán hàng</span><span>Pha chế / Barista</span><span>Thu ngân</span><span>Order</span><span>Phụ bếp</span><span>Bếp chính</span><span>Rửa bát</span><span>Tạp vụ</span><span>Trưởng ca</span><span>Quản lý nhà hàng</span>
+</div></div>
+
+<!-- HOW -->
+<section id="cach-hoat-dong">
+  <div class="wrap center">
+    <span class="eyebrow">Cách hoạt động</span>
+    <h2 class="title">Mọi thứ diễn ra ngay trong Zalo</h2>
+    <p class="lead">Không cần tải ứng dụng, không cần đăng group rồi chờ inbox. Trợ lý Việc Nhà Hàng hỏi từng câu, bạn chỉ việc bấm chọn.</p>
+    <div class="how-tabs" role="tablist">
+      <button class="on" data-tab="owner">🏪 Dành cho chủ quán</button>
+      <button data-tab="cand">👨‍🍳 Dành cho ứng viên</button>
+    </div>
+    <div class="steps" id="tab-owner">
+      <div class="step rv"><div class="no">1</div><h3>Khai hồ sơ quán 1 lần</h3><p>Tên quán, loại hình, các cơ sở ở Hà Nội và người phụ trách tuyển. Lần sau đăng tin không phải khai lại.</p></div>
+      <div class="step rv"><div class="no">2</div><h3>Đăng một tin, nhiều vị trí</h3><p>Phục vụ, bán hàng, pha chế, bếp… mỗi vị trí có ca, lương theo giờ hoặc tháng, quyền lợi riêng.</p><span class="tagp">50.000đ / vị trí · 14 ngày</span></div>
+      <div class="step rv"><div class="no">3</div><h3>Xem hồ sơ ẩn danh miễn phí</h3><p>Hệ thống gửi ứng viên gần quán kèm điểm phù hợp và tóm tắt phỏng vấn AI.</p></div>
+      <div class="step rv"><div class="no">4</div><h3>Mở liên lạc khi ưng ý</h3><p>Chỉ trả khi muốn gọi: nhận tên và số điện thoại để hẹn phỏng vấn trực tiếp.</p><span class="tagp">20.000đ / lần mở</span></div>
+    </div>
+    <div class="steps" id="tab-cand" hidden>
+      <div class="step"><div class="no">1</div><h3>Nhắn “bat dau”</h3><p>Trả lời 11 câu bằng nút bấm: vị trí, khu vực, ca rảnh, lương mong muốn… không cần CV.</p><span class="tagp">Miễn phí</span></div>
+      <div class="step"><div class="no">2</div><h3>Nhận việc khớp qua Zalo</h3><p>Chỉ nhận việc gần nhà, đúng ca, đúng mức lương bạn chọn. Không phải lướt group.</p></div>
+      <div class="step"><div class="no">3</div><h3>Phỏng vấn nhanh với AI</h3><p>4 phần ngắn, dưới 5 phút. Câu trả lời được tóm tắt gửi chủ quán.</p></div>
+      <div class="step"><div class="no">4</div><h3>Quán gọi hẹn làm</h3><p>Số điện thoại chỉ mở cho quán khi bạn đã đồng ý ứng tuyển.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo" class="demo">
+  <div class="wrap">
+    <div class="center">
+      <span class="eyebrow">Xem chatbot hoạt động</span>
+      <h2 class="title">Thử ngay 6 tình huống thật</h2>
+      <p class="lead">Chọn một tình huống bên trái để xem trợ lý trò chuyện với chủ quán và ứng viên trên Zalo.</p>
+    </div>
+    <div class="demo-grid">
+      <div class="flows">
+        <div class="flow-group">
+          <h4>👨‍🍳 Phía ứng viên</h4>
+          <button class="flow-btn" data-flow="0"><span class="num">1</span><span>Tạo hồ sơ ứng viên<small>11 câu bấm chọn, dưới 2 phút</small></span></button>
+          <button class="flow-btn" data-flow="1"><span class="num">2</span><span>AI phỏng vấn<small>4 phần, dưới 5 phút</small></span></button>
+          <button class="flow-btn" data-flow="2"><span class="num">3</span><span>Hỏi kết quả sau 2 ngày<small>Được nhận hay chưa</small></span></button>
+        </div>
+        <div class="flow-group">
+          <h4>🏪 Phía chủ quán</h4>
+          <button class="flow-btn" data-flow="3"><span class="num">4</span><span>Hồ sơ quán + đăng tin nhiều vị trí<small>50.000đ mỗi vị trí</small></span></button>
+          <button class="flow-btn" data-flow="4"><span class="num">5</span><span>Xem hồ sơ ẩn danh, mở liên lạc<small>20.000đ mỗi lần</small></span></button>
+          <button class="flow-btn" data-flow="5"><span class="num">6</span><span>Cập nhật kết quả tuyển<small>Sau 2 ngày</small></span></button>
+        </div>
+        <div class="flow-desc"><b id="fd-title"></b><span id="fd-desc"></span></div>
+        <div class="demo-ctrl">
+          <button id="replay">↻ Phát lại</button>
+          <button id="showall">⚡ Hiện tất cả</button>
+        </div>
+      </div>
+      <div>
+        <div class="phone-wrap"><div class="phone"><div class="screen">
+          <div class="statusbar"><span style="font-weight:700">9:41</span><span>●●● WiFi 🔋</span></div>
+          <div class="oahdr">
+            <span style="font-size:19px;opacity:.9">‹</span>
+            <div class="oaav"><img src="/assets/logo-mark.png" alt=""></div>
+            <div><div class="oaname">Việc Nhà Hàng <span class="badge">OA</span></div><div class="oast">Việc làm F&amp;B Hà Nội · AI hỗ trợ 24/7</div></div>
+            <span style="font-size:17px;opacity:.8;margin-left:auto">⋯</span>
+          </div>
+          <div class="chat" id="chat"></div>
+          <div class="inputbar"><div class="ifield">Nhắn tin...</div><span style="color:#9aa4b0">📎 🎤</span></div>
+        </div></div></div>
+        <p class="note">Tên quán, tên ứng viên và số liệu trong demo chỉ là ví dụ minh hoạ.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section>
+  <div class="wrap">
+    <span class="eyebrow">Vì sao chọn Việc Nhà Hàng</span>
+    <h2 class="title">Làm theo đúng cách quán tuyển người</h2>
+    <p class="lead">Thiết kế từ hàng trăm tin tuyển thực tế trong các group việc làm nhà hàng ở Hà Nội.</p>
+    <div class="feat-grid">
+      <div class="feat rv"><div class="fi">🧾</div><h3>Một tin, nhiều vị trí</h3><p>Quán tuyển cùng lúc phục vụ, thu ngân, phụ bếp? Đăng một lần, mỗi vị trí có số lượng, ca và lương riêng.</p></div>
+      <div class="feat rv"><div class="fi">🕐</div><h3>Đủ kiểu ca làm</h3><p>Ca sáng, tối, ca gãy, đến hết khách, xoay ca. Lương theo giờ, theo ca hoặc theo tháng.</p></div>
+      <div class="feat dark rv"><div class="fi">📍</div><h3>Ghép theo khoảng cách</h3><p>Ứng viên chọn quận, phường hoặc gửi vị trí. Hệ thống chỉ gợi ý người ở gần cơ sở của quán.</p></div>
+      <div class="feat rv"><div class="fi">🤖</div><h3>AI phỏng vấn trước</h3><p>Xác nhận quãng đường, ca, lương, kinh nghiệm và một tình huống thực tế trước khi gửi hồ sơ cho quán.</p></div>
+      <div class="feat rv"><div class="fi">🙈</div><h3>Xem trước, trả sau</h3><p>Hồ sơ ẩn danh xem miễn phí. Chỉ trả 20.000đ khi quán thật sự muốn liên hệ ứng viên.</p></div>
+      <div class="feat rv"><div class="fi">🍜</div><h3>Chỉ việc F&amp;B</h3><p>Nhà hàng, quán ăn, bánh mì, cafe, quán nhậu… Không lẫn tin ngoài ngành, không yêu cầu ngoại hình.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="bang-gia" class="pricing">
+  <div class="wrap">
+    <div class="center">
+      <span class="eyebrow">Bảng giá</span>
+      <h2 class="title">Rõ ràng, trả theo nhu cầu</h2>
+      <p class="lead">Không phí duy trì, không gói tháng. Thanh toán nhanh qua ZaloPay ngay trong khung chat.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price rv">
+        <h3>Ứng viên</h3><div class="who">Người tìm việc</div>
+        <div class="amt">0đ</div>
+        <ul><li>Tạo hồ sơ bằng nút bấm, không cần CV</li><li>Nhận việc khớp gần nhà qua Zalo</li><li>Số điện thoại chỉ mở khi bạn đồng ý ứng tuyển</li></ul>
+        <a class="btn btn-ghost" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">Tạo hồ sơ miễn phí</a>
+      </div>
+      <div class="price hl rv">
+        <h3>Đăng tin tuyển dụng</h3><div class="who">Chủ quán</div>
+        <div class="amt">50.000đ <small>/ vị trí</small></div>
+        <ul><li>Tin hiển thị 14 ngày</li><li>Một tin đăng được nhiều vị trí</li><li>Tự động tìm ứng viên quanh từng cơ sở</li><li>Xem tóm tắt hồ sơ ẩn danh miễn phí</li></ul>
+        <a class="btn btn-primary" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">Đăng tin qua Zalo</a>
+      </div>
+      <div class="price rv">
+        <h3>Mở liên lạc ứng viên</h3><div class="who">Chủ quán</div>
+        <div class="amt">20.000đ <small>/ lần</small></div>
+        <ul><li>Nhận tên đầy đủ và số điện thoại</li><li>Chỉ trả khi quán chọn mở liên lạc</li><li>Kèm tóm tắt phỏng vấn AI</li></ul>
+        <a class="btn btn-ghost" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener">Bắt đầu tuyển</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section id="uy-tin">
+  <div class="wrap trust-grid">
+    <div class="rv">
+      <span class="eyebrow">Điểm uy tín</span>
+      <h2 class="title">Thông tin thật, kết nối thật</h2>
+      <p class="lead">Mỗi quán và mỗi ứng viên đều có điểm uy tín. Trước khi khai báo, trợ lý nhắc cả hai bên khai đúng thông tin.</p>
+      <ul class="trust-list">
+        <li><span class="ti">🏪</span><div><b>Với chủ quán</b><p>Địa chỉ, lương, ca làm, quyền lợi phải đúng thực tế. Bị ứng viên phản ánh sai lệch sẽ bị trừ điểm và có thể bị hạn chế đăng tin, mở hồ sơ.</p></div></li>
+        <li><span class="ti">👨‍🍳</span><div><b>Với ứng viên</b><p>Vị trí, kinh nghiệm, năm sinh, số điện thoại phải đúng. Khai sai hoặc nhận hẹn mà không đến sẽ bị trừ điểm và hạn chế nhận việc.</p></div></li>
+        <li><span class="ti">✅</span><div><b>Hỏi lại kết quả sau 2 ngày</b><p>Trợ lý hỏi cả hai bên đã nhận việc hay chưa để giữ chất lượng kết nối.</p></div></li>
+      </ul>
+    </div>
+    <div class="score rv" aria-hidden="true">
+      <div class="score-top"><div class="ring"><span>86</span></div><div><b>Điểm uy tín của quán</b><small>Lẩu Gà 888 · Q. Hoàng Mai (ví dụ)</small></div></div>
+      <div class="srow"><span>Thông tin tin đăng khớp thực tế</span><span class="p">+ 10</span></div>
+      <div class="srow"><span>Cập nhật kết quả tuyển đúng hạn</span><span class="p">+ 5</span></div>
+      <div class="srow"><span>Ứng viên phản ánh sai lương</span><span class="m">− 15</span></div>
+      <div class="srow"><span>Trạng thái</span><span class="p">Được dùng đầy đủ dịch vụ</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="hoi-dap" style="padding-top:0">
+  <div class="wrap">
+    <div class="center"><span class="eyebrow">Hỏi đáp</span><h2 class="title">Câu hỏi thường gặp</h2></div>
+    <div class="faq">
+      <details><summary>Việc Nhà Hàng hoạt động ở đâu?</summary><p>Hiện dịch vụ chỉ hoạt động tại Hà Nội. Địa chỉ dùng theo tên quận, phường quen thuộc (trước sáp nhập), ví dụ P. Tân Mai, Q. Hoàng Mai. Quán và ứng viên ở tỉnh thành khác có thể để lại thông tin, chúng tôi sẽ báo khi mở khu vực mới.</p></details>
+      <details><summary>Ứng viên có mất phí không?</summary><p>Không. Ứng viên tạo hồ sơ, nhận việc và phỏng vấn AI hoàn toàn miễn phí.</p></details>
+      <details><summary>Một tin tuyển được đăng mấy vị trí?</summary><p>Bao nhiêu vị trí cũng được. Phí là 50.000đ cho mỗi vị trí, tin hiển thị 14 ngày. Ví dụ tuyển phục vụ và phụ bếp trong cùng một tin là 100.000đ.</p></details>
+      <details><summary>Khi nào chủ quán phải trả 20.000đ?</summary><p>Chỉ khi chủ quán muốn mở tên đầy đủ và số điện thoại của một ứng viên. Xem tóm tắt hồ sơ ẩn danh và kết quả phỏng vấn AI thì miễn phí.</p></details>
+      <details><summary>Nhận những vị trí nào?</summary><p>Các vị trí trong nhà hàng, quán ăn, quán bánh mì, cafe, quán nhậu, bar: phục vụ, order, bán hàng, thu ngân, pha chế, bếp, phụ bếp, rửa bát, tạp vụ, trưởng ca, quản lý… Chưa nhận việc văn phòng và việc ngoài ngành F&amp;B.</p></details>
+      <details><summary>Điểm uy tín dùng để làm gì?</summary><p>Để giữ thông tin trên nền tảng chính xác. Ai khai sai hoặc bị phản ánh nhiều sẽ bị trừ điểm và có thể bị hạn chế dùng dịch vụ ở những lần sau.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta">
+  <div class="wrap">
+    <div class="cta-box rv">
+      <div><h2>Quán đang thiếu người?</h2><p>Nhắn Zalo cho Việc Nhà Hàng, vài phút là tin tuyển của quán bắt đầu tìm người.</p></div>
+      <div class="cta-btns">
+        <a class="btn btn-zalo" href="https://oa.zalo.me/3688200245331976232" target="_blank" rel="noopener"><span class="zalo-ic">Zalo</span>Chat với Việc Nhà Hàng trên Zalo</a>
+        <a class="btn btn-ghost" href="tel:0936311319">📞 Gọi 0936 311 319</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <img src="/assets/logo-full-white.png" alt="Việc Nhà Hàng — Kết nối nhanh nhân sự F&amp;B">
+        <p>Nền tảng kết nối nhà hàng, quán ăn, quán cafe tại Hà Nội với người tìm việc, ngay trên Zalo.</p>
+      </div>
+      <div>
+        <h4>Liên hệ</h4>
+        <ul>
+          <li>Việc Nhà Hàng — chịu trách nhiệm bởi BANH MI PEPPA</li>
+          <li>TM110 tầng 1 Toà Amber Riverside, số 15 ngõ 622 Minh Khai, Vĩnh Tuy, Hà Nội</li>
+          <li><a href="mailto:viecnhahanghn@gmail.com">viecnhahanghn@gmail.com</a></li>
+          <li><a href="tel:0936311319">0936 311 319</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Thông tin</h4>
+        <ul>
+          <li><a href="/bang-gia">Bảng giá</a></li>
+          <li><a href="/lien-he">Liên hệ</a></li>
+          <li><a href="/dieu-khoan">Điều khoản sử dụng</a></li>
+          <li><a href="/chinh-sach-bao-mat">Chính sách bảo mật</a></li>
+          <li><a href="/chinh-sach-hoan-tien">Chính sách hoàn tiền</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy"><span>© 2026 Việc Nhà Hàng. Kết nối nhanh nhân sự F&amp;B.</span><span>Hiện chỉ hoạt động tại Hà Nội</span></div>
+  </div>
+</footer>
+
+<script>
+const FLOWS = [
+// ══════════════════════════════════════════════════════
+// FLOW 0 — Ứng viên onboarding (11 câu, chỉ Hà Nội)
+// ══════════════════════════════════════════════════════
+{
+title:"1. Onboarding ứng viên — 11 câu chip, dưới 2 phút",
+desc:"",
+msgs:[
+  {t:"zns",x:"🔔 Việc Nhà Hàng: Tìm việc nhà hàng, quán cafe tại Hà Nội — không cần đăng group, không chờ inbox! Nhắn 'bat dau' để tạo hồ sơ miễn phí."},
+  {t:"user",x:"bat dau"},
+  {t:"oa",x:"Xin chào! Mình là trợ lý của Việc Nhà Hàng 🍽️\n\nMình kết nối bạn với nhà hàng, quán ăn, quán cafe tại Hà Nội — hoàn toàn miễn phí với ứng viên.\n\nBạn chỉ cần bấm chọn, dưới 2 phút là xong hồ sơ!"},
+  {t:"oa",x:"📌 Trước khi bắt đầu, bạn lưu ý giúp mình:\n\nMỗi tài khoản trên Việc Nhà Hàng có một điểm uy tín. Bạn hãy khai đúng thông tin của mình (vị trí, kinh nghiệm, năm sinh, số điện thoại…). Nếu quán phản ánh thông tin sai sự thật, hoặc bạn nhận hẹn mà không đến, điểm uy tín sẽ bị trừ và bạn có thể bị hạn chế nhận việc ở những lần sau."},
+  {t:"chips",items:["Mình hiểu, bắt đầu thôi"],chosen:0},
+  {t:"user",x:"Mình hiểu, bắt đầu thôi"},
+  {t:"oa",x:"① Bạn muốn làm vị trí nào? (chọn tối đa 3, rồi bấm Xong)"},
+  {t:"chips",items:["Phục vụ bàn","Order","Bán hàng","Thu ngân","Pha chế / Barista","Phụ bếp / sơ chế","Rửa bát","Tạp vụ","Xem thêm vị trí…","Việc gì cũng được"],chosen:[0,4],multi:true},
+  {t:"user",x:"Phục vụ bàn, Pha chế / Barista"},
+  {t:"oa",x:"② Bạn muốn làm theo hình thức nào?"},
+  {t:"chips",items:["Full-time","Part-time","Thời vụ / theo ca","Cái nào cũng được"],chosen:0},
+  {t:"user",x:"Full-time"},
+  {t:"oa",x:"③ Bạn muốn làm ở khu vực nào của Hà Nội?\nGửi vị trí nhà / trường, hoặc chọn quận (chọn nhiều)."},
+  {t:"chips",items:["📍 Gửi vị trí","Hoàng Mai","Hai Bà Trưng","Thanh Xuân","Đống Đa","Cầu Giấy","Ba Đình","Hoàn Kiếm","Xem thêm quận…"],chosen:[1,2],multi:true},
+  {t:"user",x:"Hoàng Mai, Hai Bà Trưng"},
+  {t:"oa",x:"Nhà bạn ở phường nào? Mình dùng để tính quãng đường đến quán.\n(gõ tên phường, ví dụ: Tương Mai, Giáp Bát, Bạch Mai)"},
+  {t:"user",x:"tuong mai"},
+  {t:"oa",x:"④ Bạn đi làm xa tối đa bao nhiêu? (tính từ P. Tương Mai, Q. Hoàng Mai)"},
+  {t:"chips",items:["Dưới 3km","3–5km","5–10km","Đâu cũng được"],chosen:1},
+  {t:"user",x:"3–5km"},
+  {t:"oa",x:"⑤ Bạn làm được ca nào? (chọn nhiều)"},
+  {t:"chips",items:["Sáng 6–12h","Trưa 10–14h","Chiều 13–18h","Tối 17–23h","Đêm / đến hết khách","Làm được ca gãy","Xoay ca được"],chosen:[3,5],multi:true},
+  {t:"user",x:"Tối 17–23h, Làm được ca gãy"},
+  {t:"oa",x:"⑥ Lương full-time tối thiểu bạn mong muốn?"},
+  {t:"chips",items:["Dưới 6tr","6–7tr","7–8tr","8–10tr","10–15tr","Trên 15tr","Thoả thuận"],chosen:2},
+  {t:"user",x:"7–8tr"},
+  {t:"oa",x:"⑦ Kinh nghiệm làm nhà hàng / quán của bạn?"},
+  {t:"chips",items:["Chưa có","Dưới 6 tháng","6–12 tháng","1–2 năm","Trên 2 năm"],chosen:2},
+  {t:"user",x:"6–12 tháng"},
+  {t:"oa",x:"⑧ Giới tính của bạn?"},
+  {t:"chips",items:["Nam","Nữ","Không muốn nói"],chosen:0},
+  {t:"user",x:"Nam"},
+  {t:"oa",x:"⑨ Bạn sinh năm bao nhiêu? (gõ số, ví dụ 2002)"},
+  {t:"user",x:"2002"},
+  {t:"oa",x:"⑩ Bạn đi làm được từ khi nào?"},
+  {t:"chips",items:["Ngay","Trong tuần","Tuần sau","Sau Tết"],chosen:0},
+  {t:"user",x:"Ngay"},
+  {t:"oa",x:"⑪ Mình lấy tên và số điện thoại từ Zalo của bạn:\n👤 Hoàng Văn Hùng\n📞 0908 xxx 427\n\nSố điện thoại chỉ được mở cho quán khi bạn đã đồng ý ứng tuyển. Thông tin đúng chưa?"},
+  {t:"chips",items:["Đúng rồi","Sửa tên","Dùng số khác"],chosen:0},
+  {t:"user",x:"Đúng rồi"},
+  {t:"oa",x:"✅ Hồ sơ đã lưu!\n\n📋 Vị trí: Phục vụ bàn, Pha chế / Barista\n🕐 Hình thức: Full-time · Ca tối, làm được ca gãy\n📍 Khu vực: Q. Hoàng Mai, Q. Hai Bà Trưng (nhà ở P. Tương Mai), đi xa tối đa 5km\n💰 Lương mong muốn: từ 7 triệu/tháng\n📌 Kinh nghiệm: 6–12 tháng\n👤 Nam, sinh năm 2002 · Đi làm được ngay\n\nMình tự động tìm quán phù hợp và sẽ nhắn Zalo cho bạn. Bạn không cần làm gì thêm! 🎯"},
+  {t:"sys",x:"────── Nếu ứng viên ở ngoài Hà Nội ──────"},
+  {t:"user",x:"mình ở Sài Gòn, có việc quận 1 ko"},
+  {t:"oa",x:"Hiện Việc Nhà Hàng mới hoạt động tại Hà Nội thôi bạn ạ 🙏\n\nMình đã ghi lại khu vực của bạn và sẽ nhắn ngay khi dịch vụ mở ở thành phố bạn nhé!"},
+]},
+
+// ══════════════════════════════════════════════════════
+// FLOW 1 — AI phỏng vấn (4 phần, < 5 phút)
+// ══════════════════════════════════════════════════════
+{
+title:"2. AI phỏng vấn — 4 phần, dưới 5 phút",
+desc:"",
+msgs:[
+  {t:"zns",x:"🔔 Việc Nhà Hàng: Có việc Phục vụ bàn tại Lẩu Gà 888 — P. Tân Mai, Q. Hoàng Mai (cách bạn ~1,5km). Lương 7–8 triệu + tip, bao ăn ca. Vào chat xem nhé!"},
+  {t:"user",x:"xem đi"},
+  {t:"oa",x:"🍲 Lẩu Gà 888 — 88 phố Tân Mai, P. Tân Mai, Q. Hoàng Mai\nTuyển: Phục vụ bàn × 2 (full-time)\n🕐 Ca gãy 10h–14h và 17h–22h, 6 ngày/tuần, nghỉ luân phiên 1 ngày\n💰 7–8 triệu/tháng + tip + thưởng chuyên cần\n🎁 Bao ăn ca, đồng phục, thưởng lễ Tết, có đào tạo\n\nBạn có muốn ứng tuyển không?"},
+  {t:"chips",items:["Quan tâm, kể thêm đi","Không phù hợp"],chosen:0},
+  {t:"user",x:"Quan tâm, kể thêm đi"},
+  {t:"oa",x:"Để gửi hồ sơ của bạn đến quán, mình cần hỏi nhanh vài câu — khoảng 5 phút thôi.\n\nCâu trả lời sẽ được tóm tắt gửi cho chủ quán xem xét. Bắt đầu nhé?"},
+  {t:"chips",items:["Bắt đầu phỏng vấn","Để lúc khác"],chosen:0},
+  {t:"user",x:"Bắt đầu phỏng vấn"},
+  {t:"ivprog",x:"🎯 PHẦN 1/4 — Xác nhận thông tin\nMình hỏi vài câu để chắc chắn mọi thứ khớp với bạn."},
+  {t:"oa",x:"Quán cách nhà bạn ở Tương Mai khoảng 1,5km. Đi lại hàng ngày có ổn không? Bạn thường đi bằng gì?"},
+  {t:"user",x:"Ổn, mình đi xe máy, gần mà"},
+  {t:"oa",x:"Quán làm ca gãy 10h–14h và 17h–22h, 6 ngày/tuần, nghỉ luân phiên 1 ngày. Lương 7–8 triệu + tip. Phù hợp với bạn chứ?"},
+  {t:"user",x:"Phù hợp, mình mong từ 7 triệu nên ok"},
+  {t:"oa",x:"Quán bao ăn ca nhưng không bao ở. Quán cũng cần người làm được dịp Tết (lễ Tết lương x2). Bạn thấy sao?"},
+  {t:"chips",items:["Không cần chỗ ở, làm được Tết","Cần chỗ ở","Không làm được Tết"],chosen:0},
+  {t:"user",x:"Không cần chỗ ở, làm được Tết"},
+  {t:"ivprog",x:"✅ Phần 1 xong!\n🎯 PHẦN 2/4 — Kinh nghiệm\nMình hỏi thêm về quá trình làm việc của bạn."},
+  {t:"oa",x:"Bạn đã từng làm phục vụ chưa? Nếu có — gần nhất là ở đâu, làm bao lâu?"},
+  {t:"user",x:"Có, mình làm phục vụ ở Nhà hàng Hải Sản Biển Xanh bên Hai Bà Trưng được 8 tháng, vừa nghỉ tháng trước"},
+  {t:"oa",x:"Vì sao bạn nghỉ chỗ đó?"},
+  {t:"user",x:"Chủ hay đổi ca đột xuất, không báo trước, ảnh hưởng lịch của mình nên xin nghỉ"},
+  {t:"ivprog",x:"✅ Phần 2 xong!\n🎯 PHẦN 3/4 — Tình huống thực tế\nMình hỏi 1 tình huống để hiểu cách bạn xử lý công việc."},
+  {t:"oa",x:"Đang giờ cao điểm, bạn phụ trách 4 bàn. Bỗng bàn số 3 phàn nàn đồ ăn chờ 30 phút chưa ra và đòi huỷ đơn. Bạn làm gì?"},
+  {t:"user",x:"Mình đến bàn trước, xin lỗi và hỏi họ cần gì. Rồi chạy vào bếp hỏi còn bao lâu. Nếu còn lâu thì báo thật với khách và hỏi có muốn đổi món không. Nếu cần thì gọi quản lý"},
+  {t:"ivprog",x:"✅ Phần 3 xong!\n🎯 PHẦN 4/4 — Cam kết\nCâu cuối cùng thôi!"},
+  {t:"oa",x:"Nếu quán đồng ý nhận bạn, sớm nhất bạn có thể đến làm thử khi nào?"},
+  {t:"user",x:"Ngày mai hoặc ngày kia đều được, mình chủ động lịch"},
+  {t:"oa",x:"Cảm ơn bạn đã trả lời! 🙏\n\nHồ sơ của bạn đã được lưu và sẽ được gửi đến Lẩu Gà 888 ngay khi quán xác nhận quan tâm.\n\nMình sẽ báo bạn khi có kết quả nhé 😊"},
+]},
+
+// ══════════════════════════════════════════════════════
+// FLOW 2 — Kết quả sau 2 ngày (phía ứng viên)
+// ══════════════════════════════════════════════════════
+{
+title:"3. Kết quả sau 2 ngày — Phía ứng viên",
+desc:"",
+msgs:[
+  {t:"sys",x:"2 ngày sau khi quán nhận thông tin liên hệ của bạn"},
+  {t:"zns",x:"🔔 Việc Nhà Hàng: Lẩu Gà 888 đã nhận thông tin của bạn 2 ngày trước. Vào chat cập nhật kết quả nhé!"},
+  {t:"oa",x:"Xin chào! Lẩu Gà 888 (Q. Hoàng Mai) đã có thông tin của bạn 2 ngày rồi.\n\nBạn đã được nhận vào làm chưa?"},
+  {t:"chips",items:["Đã được nhận ✅","Chưa được nhận"],chosen:0},
+  {t:"user",x:"Đã được nhận ✅"},
+  {t:"oa",x:"Chúc mừng bạn! 🎉 Làm tốt nhé! 💪"},
+  {t:"sys",x:"────── Nếu chưa được nhận ──────"},
+  {t:"chips",items:["Đã được nhận ✅","Chưa được nhận"],chosen:1},
+  {t:"user",x:"Chưa được nhận"},
+  {t:"oa",x:"Không sao, mình sẽ tìm quán khác ở Hoàng Mai, Hai Bà Trưng cho bạn 😊\n\nMình sẽ nhắn ngay khi có quán phù hợp tiếp theo nhé!"},
+]},
+
+// ══════════════════════════════════════════════════════
+// FLOW 3 — Chủ quán onboarding + đăng tin nhiều vị trí
+// ══════════════════════════════════════════════════════
+{
+title:"4. Chủ quán: Hồ sơ quán + Tin nhiều vị trí + Thanh toán",
+desc:"",
+msgs:[
+  {t:"user",x:"đăng tin tuyển"},
+  {t:"oa",x:"Chào anh/chị! Mình giúp anh/chị đăng tin tuyển dụng ngay 👋\n\nHiện Việc Nhà Hàng nhận tin của quán tại Hà Nội. Lần đầu dùng, anh/chị khai thông tin quán 1 lần, các tin sau dùng lại."},
+  {t:"oa",x:"📌 Anh/chị lưu ý giúp em:\n\nMỗi quán trên Việc Nhà Hàng có một điểm uy tín. Thông tin quán và tin tuyển (địa chỉ, lương, ca làm, quyền lợi…) cần đúng với thực tế. Nếu ứng viên phản ánh thông tin sai lệch, điểm uy tín của quán sẽ bị trừ và quán có thể bị hạn chế đăng tin, mở hồ sơ ở những lần sau."},
+  {t:"chips",items:["Đã hiểu, bắt đầu"],chosen:0},
+  {t:"user",x:"Đã hiểu, bắt đầu"},
+  {t:"oa",x:"① Tên quán / thương hiệu?"},
+  {t:"user",x:"Lẩu Gà 888"},
+  {t:"oa",x:"② Quán thuộc loại hình nào?"},
+  {t:"chips",items:["Nhà hàng","Quán nhậu / bia","Cafe / trà sữa","Quán ăn (cơm, phở, bún, bánh mì…)","Lẩu / nướng / BBQ","Buffet","Bar / lounge","Khác…"],chosen:4},
+  {t:"user",x:"Lẩu / nướng / BBQ"},
+  {t:"oa",x:"③ Địa chỉ quán? Bấm Gửi vị trí, hoặc gõ số nhà, đường, phường, quận."},
+  {t:"chips",items:["📍 Gửi vị trí","Gõ địa chỉ"],chosen:1},
+  {t:"user",x:"88 Tân Mai, Hoàng Mai"},
+  {t:"oa",x:"Mình nhận ra địa chỉ:\n📍 88 phố Tân Mai, P. Tân Mai, Q. Hoàng Mai, Hà Nội\n\nĐúng chưa anh/chị?"},
+  {t:"chips",items:["Đúng rồi","Sửa địa chỉ"],chosen:0},
+  {t:"user",x:"Đúng rồi"},
+  {t:"oa",x:"Quán còn cơ sở nào khác không?"},
+  {t:"chips",items:["Chỉ 1 cơ sở","Thêm cơ sở"],chosen:1},
+  {t:"user",x:"12 Nguyễn Khang, Cầu Giấy"},
+  {t:"oa",x:"📍 Cơ sở 2: 12 Nguyễn Khang, P. Yên Hòa, Q. Cầu Giấy, Hà Nội ✓\n\nCòn cơ sở nào nữa không?"},
+  {t:"chips",items:["Hết rồi","Thêm cơ sở"],chosen:0},
+  {t:"user",x:"Hết rồi"},
+  {t:"oa",x:"④ Ai là người phụ trách tuyển? (tên + chức danh)"},
+  {t:"user",x:"Chị Ba – chủ quán"},
+  {t:"oa",x:"⑤ Số Zalo của anh/chị là 0912 345 678. Dùng số này để liên hệ nhé?"},
+  {t:"chips",items:["Dùng số này","Số khác"],chosen:0},
+  {t:"user",x:"Dùng số này"},
+  {t:"oa",x:"✅ Đã lưu hồ sơ quán Lẩu Gà 888 (2 cơ sở: Hoàng Mai, Cầu Giấy).\n\nGiờ mình hỏi về tin tuyển. Một tin có thể gồm nhiều vị trí — phí 50.000đ mỗi vị trí, tin hiển thị 14 ngày."},
+  {t:"sys",x:"Vị trí 1"},
+  {t:"oa",x:"⑥ Quán cần tuyển vị trí nào?"},
+  {t:"chips",items:["Phục vụ bàn","Order","Bán hàng","Thu ngân","Pha chế / Barista","Phụ bếp / sơ chế","Bếp chính","Rửa bát","Tạp vụ","Khác…"],chosen:0},
+  {t:"user",x:"Phục vụ bàn"},
+  {t:"oa",x:"Làm ở cơ sở nào? (chọn nhiều)"},
+  {t:"chips",items:["88 Tân Mai (Hoàng Mai)","12 Nguyễn Khang (Cầu Giấy)"],chosen:[0],multi:true},
+  {t:"user",x:"88 Tân Mai (Hoàng Mai)"},
+  {t:"oa",x:"Cần mấy người? Làm theo hình thức nào?"},
+  {t:"chips",items:["1","2","3","4","5+"],chosen:1},
+  {t:"chips",items:["Full-time","Part-time","Cả hai","Thời vụ / theo ca"],chosen:0},
+  {t:"user",x:"2 · Full-time"},
+  {t:"oa",x:"Ca làm? (chọn nhiều)"},
+  {t:"chips",items:["Sáng","Trưa","Chiều","Tối","Đêm / đến hết khách","Ca gãy","Xoay ca"],chosen:[5],multi:true},
+  {t:"user",x:"Ca gãy"},
+  {t:"oa",x:"Giờ cụ thể? (ví dụ: 10h–14h và 17h–22h)"},
+  {t:"user",x:"10h-14h va 17h-22h"},
+  {t:"oa",x:"Ngày nghỉ?"},
+  {t:"chips",items:["1 ngày/tuần","2 ngày/tháng","3–4 ngày/tháng","Nghỉ luân phiên","Khác…"],chosen:0},
+  {t:"user",x:"1 ngày/tuần"},
+  {t:"oa",x:"Lương tính theo?"},
+  {t:"chips",items:["Theo giờ","Theo tháng","Theo ca / ngày"],chosen:1},
+  {t:"user",x:"Theo tháng"},
+  {t:"oa",x:"Mức lương bao nhiêu? (gõ khoảng, ví dụ: 7–9tr)\nPhục vụ full-time ở Hà Nội thường 6,5–9 triệu + tip."},
+  {t:"user",x:"7-8tr"},
+  {t:"oa",x:"Ghi nhận: 7.000.000 – 8.000.000đ/tháng ✓\n\nThu nhập thêm? (chọn nhiều, hoặc Bỏ qua)"},
+  {t:"chips",items:["Tip","Service charge","Thưởng doanh thu / KPI","% đặt bàn","Phụ cấp ca gãy / ca đêm","Thưởng chuyên cần","Bỏ qua"],chosen:[0,5],multi:true},
+  {t:"user",x:"Tip, Thưởng chuyên cần"},
+  {t:"oa",x:"Quyền lợi cho nhân viên? (chọn nhiều — ứng viên rất hay lọc theo mục này)"},
+  {t:"chips",items:["Bao ăn ca","Bao ở","Gửi xe","Đồng phục","BHXH","Lương tháng 13","Thưởng lễ Tết","Lễ Tết x2–x3","Có đào tạo","Nhận lương sau ca / tuần"],chosen:[0,3,6,7,8],multi:true},
+  {t:"user",x:"Bao ăn ca, Đồng phục, Thưởng lễ Tết, Lễ Tết x2–x3, Có đào tạo"},
+  {t:"oa",x:"Yêu cầu kinh nghiệm?"},
+  {t:"chips",items:["Không cần (có đào tạo)","Ưu tiên có","Từ 6 tháng","Từ 1 năm","Từ 2 năm"],chosen:1},
+  {t:"user",x:"Ưu tiên có"},
+  {t:"oa",x:"Ưu tiên giới tính? (chỉ dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên)"},
+  {t:"chips",items:["Không yêu cầu","Ưu tiên nam","Ưu tiên nữ"],chosen:0},
+  {t:"user",x:"Không yêu cầu"},
+  {t:"oa",x:"Yêu cầu khác? (chọn nhiều, hoặc Bỏ qua)"},
+  {t:"chips",items:["Làm được lễ Tết","Làm cuối tuần","Nhận sinh viên","Đi làm ngay","Bỏ qua"],chosen:[0,3],multi:true},
+  {t:"user",x:"Làm được lễ Tết, Đi làm ngay"},
+  {t:"oa",x:"Quán cần người từ khi nào?"},
+  {t:"chips",items:["Ngay","Trong tuần","Trước Tết","Ngày cụ thể"],chosen:0},
+  {t:"user",x:"Ngay"},
+  {t:"oa",x:"✅ Xong vị trí Phục vụ bàn.\n\nQuán còn tuyển vị trí nào khác không?"},
+  {t:"chips",items:["Thêm vị trí","Không, xong rồi"],chosen:0},
+  {t:"user",x:"Thêm vị trí"},
+  {t:"sys",x:"Vị trí 2 — bot dùng lại câu trả lời của vị trí 1, chủ quán chỉ sửa chỗ khác"},
+  {t:"oa",x:"⑦ Vị trí thứ 2?"},
+  {t:"chips",items:["Phục vụ bàn","Order","Bán hàng","Thu ngân","Pha chế / Barista","Phụ bếp / sơ chế","Bếp chính","Rửa bát","Tạp vụ","Khác…"],chosen:5},
+  {t:"user",x:"Phụ bếp / sơ chế"},
+  {t:"oa",x:"Phụ bếp làm ở cơ sở nào, mấy người, hình thức gì?"},
+  {t:"user",x:"Cả 2 cơ sở, mỗi bên 1 bạn, part-time ca tối 17h-22h, 28k/h"},
+  {t:"oa",x:"Mình ghi nhận:\n• Phụ bếp × 2 (1 người Tân Mai, 1 người Nguyễn Khang)\n• Part-time · Ca tối 17h–22h\n• 28.000đ/giờ\n\nQuyền lợi và yêu cầu giống vị trí Phục vụ bàn nhé?"},
+  {t:"chips",items:["Giống","Sửa"],chosen:0},
+  {t:"user",x:"Giống"},
+  {t:"oa",x:"Quán còn tuyển vị trí nào khác không?"},
+  {t:"chips",items:["Thêm vị trí","Không, xong rồi"],chosen:1},
+  {t:"user",x:"Không, xong rồi"},
+  {t:"oa",x:"📋 Xác nhận tin đăng — Lẩu Gà 888 (Lẩu / nướng)\nLiên hệ: Chị Ba – chủ quán · 0912 345 678\n\n1️⃣ Phục vụ bàn × 2 — Full-time\n📍 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai\n🕐 Ca gãy 10h–14h & 17h–22h, nghỉ 1 ngày/tuần\n💰 7–8 triệu/tháng + tip, thưởng chuyên cần\n\n2️⃣ Phụ bếp / sơ chế × 2 — Part-time\n📍 Tân Mai (1) · 12 Nguyễn Khang, P. Yên Hòa, Q. Cầu Giấy (1)\n🕐 Ca tối 17h–22h\n💰 28.000đ/giờ\n\n🎁 Bao ăn ca, đồng phục, thưởng lễ Tết, lễ Tết x2–x3, có đào tạo\n📌 Ưu tiên có kinh nghiệm · Làm được lễ Tết · Cần người ngay\n\nPhí: 2 vị trí × 50.000đ = 100.000đ"},
+  {t:"pay",amount:"100.000đ",note:"Phí đăng 2 vị trí tuyển (50.000đ/vị trí). Tin hiển thị 14 ngày. Hệ thống tự tìm ứng viên quanh từng cơ sở.",btn:"Thanh toán 100.000đ qua ZaloPay"},
+  {t:"oa",x:"Tin đã kích hoạt ✅\n\nHệ thống đang tìm ứng viên quanh Q. Hoàng Mai và Q. Cầu Giấy. Khi có hồ sơ phù hợp, mình sẽ gửi card tóm tắt để anh/chị xem trước.\n\nChị không cần làm gì thêm 😊"},
+  {t:"sys",x:"────── Nếu quán ở ngoài Hà Nội ──────"},
+  {t:"user",x:"45 Lê Lợi, Quận 1, TP.HCM"},
+  {t:"oa",x:"Hiện Việc Nhà Hàng mới nhận tin tuyển dụng tại Hà Nội thôi ạ 🙏\n\nMình đã lưu thông tin quán và sẽ báo anh/chị ngay khi dịch vụ mở ở TP.HCM nhé!"},
+  {t:"sys",x:"────── Nếu vị trí ngoài F&B hoặc yêu cầu ngoại hình ──────"},
+  {t:"user",x:"Khác… → tuyển nhân viên massage"},
+  {t:"oa",x:"Hiện Việc Nhà Hàng chỉ hỗ trợ vị trí trong nhà hàng, quán ăn, quán cafe (phục vụ, bán hàng, bếp, pha chế, thu ngân, quản lý…). Rất tiếc mình chưa đăng được vị trí này ạ."},
+  {t:"user",x:"Yêu cầu: nữ ngoại hình ưa nhìn, cao 1m60"},
+  {t:"oa",x:"Mình chưa đăng được yêu cầu về ngoại hình, chiều cao ạ. Anh/chị có thể ghi \"Ưu tiên nữ\" — mình dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên khác."},
+]},
+
+// ══════════════════════════════════════════════════════
+// FLOW 4 — Duyệt card ẩn danh + 20k mở hồ sơ
+// ══════════════════════════════════════════════════════
+{
+title:"5. Duyệt hồ sơ ẩn danh → Mở thông tin 20k",
+desc:"",
+msgs:[
+  {t:"zns",x:"🔔 Việc Nhà Hàng: Có 1 ứng viên Phục vụ bàn phù hợp với tin của Lẩu Gà 888 — cơ sở Tân Mai (điểm match 82). Vào xem ngay!"},
+  {t:"oa",x:"Chị Ba ơi! Có hồ sơ ứng viên mới cho vị trí Phục vụ bàn (ca gãy, cơ sở 88 Tân Mai) 👇\n\n⏰ Card này hết hạn sau 48h — anh/chị xem sớm giúp em nhé."},
+  {t:"cand-card"},
+  {t:"oa",x:"Anh/chị xem tóm tắt hồ sơ bên trên hoàn toàn miễn phí.\n\nNếu quan tâm, anh/chị chỉ cần trả 20.000đ để mở tên đầy đủ và số điện thoại — sau đó anh/chị chủ động liên hệ trực tiếp với ứng viên nhé!"},
+  {t:"chips",items:["Mở thông tin — 20k","Xem phỏng vấn AI","Không phù hợp"],chosen:0},
+  {t:"user",x:"Mở thông tin — 20k"},
+  {t:"pay",amount:"20.000đ",note:"Phí mở thông tin liên hệ ứng viên H.V.Hùng. Bao gồm: tên đầy đủ và số điện thoại để anh/chị chủ động liên hệ.",btn:"Thanh toán 20.000đ qua ZaloPay"},
+  {t:"oa",x:"Thanh toán thành công ✅ Đây là thông tin liên hệ đầy đủ của ứng viên:"},
+  {t:"contact",name:"Hoàng Văn Hùng",phone:"0908 xxx 427"},
+  {t:"oa",x:"Anh/chị chủ động liên hệ với ứng viên để trao đổi cụ thể nhé.\n\nViệc Nhà Hàng sẽ hỏi lại kết quả sau 2 ngày nữa 😊"},
+  {t:"sys",x:"────── Nếu không phù hợp → chọn lý do ──────"},
+  {t:"chips",items:["Lương yêu cầu cao","Thiếu kinh nghiệm","Lệch ca làm","Nhà xa quán","Đã đủ người"],chosen:2},
+]},
+
+// ══════════════════════════════════════════════════════
+// FLOW 5 — Kết quả sau 2 ngày (phía chủ quán)
+// ══════════════════════════════════════════════════════
+{
+title:"6. Kết quả sau 2 ngày — Phía chủ quán",
+desc:"",
+msgs:[
+  {t:"sys",x:"2 ngày sau khi chị Ba nhận thông tin ứng viên"},
+  {t:"zns",x:"🔔 Việc Nhà Hàng: Lẩu Gà 888 đã nhận thông tin ứng viên Phục vụ bàn 2 ngày trước. Vào chat cập nhật kết quả nhé!"},
+  {t:"oa",x:"Chị Ba ơi, bạn ứng viên Phục vụ bàn hôm trước được nhận vào làm không ạ?"},
+  {t:"chips",items:["Đã được nhận ✅","Không được nhận","Chưa liên hệ"],chosen:0},
+  {t:"user",x:"Đã được nhận ✅"},
+  {t:"oa",x:"Chúc mừng quán mình! 🎉 Hi vọng bạn sẽ làm tốt ạ 😊\n\nTin của quán còn 1 vị trí Phục vụ bàn và 2 vị trí Phụ bếp, mình tiếp tục tìm người nhé. Khi cần thêm vị trí, anh/chị nhắn 'đăng tin' là được!"},
+  {t:"sys",x:"────── Nếu không được nhận ──────"},
+  {t:"chips",items:["Đã được nhận ✅","Không được nhận","Chưa liên hệ"],chosen:1},
+  {t:"user",x:"Không được nhận"},
+  {t:"oa",x:"Không sao, Việc Nhà Hàng sẽ tìm thêm ứng viên quanh Q. Hoàng Mai cho anh/chị ạ 😊\n\nMình sẽ gửi hồ sơ mới trong 24h tới nhé!"},
+  {t:"sys",x:"────── Nếu chưa liên hệ ──────"},
+  {t:"chips",items:["Đã được nhận ✅","Không được nhận","Chưa liên hệ"],chosen:2},
+  {t:"user",x:"Chưa liên hệ"},
+  {t:"oa",x:"Vậy anh/chị liên hệ thử xem sao nhé! Số điện thoại ứng viên mình đã gửi hôm trước.\n\nMình hỏi lại anh/chị sau 1–2 ngày nữa nhé 😊"},
+]},
+];
+
+
+const DESCS=[
+ "Ứng viên nhắn 'bat dau' và trả lời bằng nút bấm: vị trí (tối đa 3), khu vực ở Hà Nội, ca rảnh, lương mong muốn… Chỉ năm sinh phải gõ. Tên và số điện thoại lấy sẵn từ Zalo.",
+ "Khi có quán phù hợp, trợ lý mời ứng viên phỏng vấn 4 phần: xác nhận quãng đường, ca và lương; kinh nghiệm; một tình huống thực tế; ngày đi làm được.",
+ "2 ngày sau khi quán nhận thông tin, trợ lý hỏi ứng viên đã được nhận chưa. Nếu chưa, hệ thống tiếp tục tìm quán khác.",
+ "Chủ quán khai hồ sơ quán một lần (tên, loại hình, các cơ sở, người phụ trách), rồi đăng một tin gồm nhiều vị trí, mỗi vị trí có ca, lương, quyền lợi riêng. Phí 50.000đ mỗi vị trí, tin hiển thị 14 ngày.",
+ "Chủ quán xem miễn phí hồ sơ ẩn danh kèm điểm phù hợp và tóm tắt phỏng vấn AI. Muốn liên hệ thì trả 20.000đ để mở tên và số điện thoại.",
+ "2 ngày sau khi mở liên lạc, trợ lý hỏi chủ quán kết quả để tiếp tục tìm người cho các vị trí còn trống."
+];
+FLOWS.forEach((f,i)=>f.desc=DESCS[i]);
+
+const MARK="/assets/logo-mark-white.png";
+const chat=document.getElementById('chat');
+let token=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const scroll=()=>{chat.scrollTop=chat.scrollHeight;};
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+const AV=`<div class="mav"><img src="${MARK}" alt=""></div>`;
+function renderMsg(m){
+  if(m.t==='oa')    return el(`<div class="row oa">${AV}<div class="bubble">${esc(m.x)}</div></div>`);
+  if(m.t==='user')  return el(`<div class="row user"><div class="bubble">${esc(m.x)}</div></div>`);
+  if(m.t==='sys')   return el(`<div class="sysmsg">${esc(m.x)}</div>`);
+  if(m.t==='ivprog')return el(`<div class="ivprog"><span class="ivtag">AI PHỎNG VẤN</span><br>${esc(m.x)}</div>`);
+  if(m.t==='zns')   return el(`<div class="zns"><span class="ztag">ZNS · THÔNG BÁO CHÍNH THỨC</span><div class="zmsg">${esc(m.x)}</div></div>`);
+  if(m.t==='chips'){
+    const sel=Array.isArray(m.chosen)?m.chosen:[m.chosen];
+    let c=m.items.map((v,i)=>`<span class="chip${sel.includes(i)?' chosen':''}">${esc(v)}</span>`).join('');
+    if(m.multi) c=`<div class="mhint">Chọn nhiều · bấm Xong khi chọn xong</div>`+c+`<span class="chip xong">✓ Xong</span>`;
+    return el(`<div class="chips done">${c}</div>`);
+  }
+  if(m.t==='cand-card') return el(`
+    <div class="row oa">${AV}
+    <div class="cand-card">
+      <div class="ch"><div class="cav">H</div>
+        <div class="cmeta"><div class="cname">H. — Nam, 24 tuổi</div><div class="cloc">📍 P. Tương Mai, Q. Hoàng Mai · cách quán 1,5km</div></div>
+        <div class="cscore">Match 82%</div></div>
+      <div class="cb">
+        <div class="cl good">✅ 8 tháng phục vụ nhà hàng hải sản</div>
+        <div class="cl good">✅ Làm được ca gãy, làm được Tết · đi xe máy</div>
+        <div class="cl good">✅ Xử lý khiếu nại khách linh hoạt</div>
+        <div class="cl good">✅ Đi làm được ngay (từ ngày mai)</div>
+        <div class="cl info">ℹ️ Lương mong muốn từ 7 triệu (quán trả 7–8 triệu + tip ✓)</div>
+        <div class="cl warn">⚠️ Nghỉ chỗ cũ vì đổi ca đột xuất — cần hỏi rõ khi gặp</div>
+      </div>
+      <div class="cbtns"><button class="cpri">Mở thông tin liên hệ — 20k</button><button class="cgh">Xem phỏng vấn AI (tóm tắt)</button><button class="cmu">Không phù hợp</button></div>
+    </div></div>`);
+  if(m.t==='pay') return el(`
+    <div class="row oa">${AV}
+    <div class="pay"><div class="ph"><span class="zp">ZaloPay</span> Thanh toán an toàn</div>
+      <div class="amt">${m.amount}</div><div class="pn">${esc(m.note)}</div>
+      <button class="pact">${esc(m.btn)}</button></div></div>`);
+  if(m.t==='contact') return el(`
+    <div class="row oa">${AV}
+    <div class="contact"><div class="cttl">🔓 THÔNG TIN LIÊN HỆ ĐÃ MỞ KHOÁ</div>
+      <div class="cnm">${esc(m.name)}</div><div class="cph">📞 ${esc(m.phone)}</div>
+      <div class="czbtns"><span class="czbtn">💬 Nhắn Zalo</span><span class="czalt">📞 Gọi ngay</span></div></div></div>`);
+}
+const cleanTitle=t=>t.replace(/^\d+\.\s*/,'');
+async function play(idx,instant=false){
+  const tk=++token;
+  chat.innerHTML='';
+  document.getElementById('fd-title').textContent=cleanTitle(FLOWS[idx].title);
+  document.getElementById('fd-desc').textContent=FLOWS[idx].desc;
+  for(const m of FLOWS[idx].msgs){
+    if(tk!==token) return;
+    const isOA=['oa','cand-card','pay','contact'].includes(m.t);
+    if(!instant&&isOA){
+      const tp=el(`<div class="row oa">${AV}<div class="typing"><span></span><span></span><span></span></div></div>`);
+      chat.appendChild(tp);scroll();
+      await sleep(m.t==='oa'?600:900);
+      tp.remove(); if(tk!==token) return;
+    } else if(!instant){
+      await sleep(m.t==='user'?700:350);
+      if(tk!==token) return;
+    }
+    const node=renderMsg(m); chat.appendChild(node); scroll();
+    if(m.t==='pay'){
+      const btn=node.querySelector('.pact');
+      const mark=()=>{btn.textContent='✓ Đã thanh toán thành công';btn.classList.add('done');};
+      if(instant) mark(); else {await sleep(1200);if(tk!==token)return;mark();}
+    }
+    if(!instant) await sleep(360);
+  }
+}
+let cur=0, started=false;
+const btns=document.querySelectorAll('.flow-btn');
+function select(i,instant){btns.forEach(x=>x.classList.toggle('active',+x.dataset.flow===i));cur=i;play(i,instant);}
+btns.forEach(b=>b.addEventListener('click',()=>{started=true;select(+b.dataset.flow);}));
+document.getElementById('replay').addEventListener('click',()=>{started=true;play(cur);});
+document.getElementById('showall').addEventListener('click',()=>{started=true;play(cur,true);});
+btns[0].classList.add('active');
+document.getElementById('fd-title').textContent=cleanTitle(FLOWS[0].title);
+document.getElementById('fd-desc').textContent=FLOWS[0].desc;
+// start demo when visible
+new IntersectionObserver((es,o)=>{es.forEach(e=>{if(e.isIntersecting&&!started){started=true;select(cur);o.disconnect();}})},{threshold:.35}).observe(document.querySelector('.phone'));
+
+// how tabs
+document.querySelectorAll('.how-tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.how-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.getElementById('tab-owner').hidden=b.dataset.tab!=='owner';
+  document.getElementById('tab-cand').hidden=b.dataset.tab!=='cand';
+}));
+// header + reveal
+const hdr=document.querySelector('header');
+addEventListener('scroll',()=>hdr.classList.toggle('scrolled',scrollY>8),{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(x=>io.observe(x));
+document.querySelectorAll('.nav ul a').forEach(a=>a.addEventListener('click',()=>document.getElementById('nav').classList.remove('open')));
+</script>
+</body>
+</html>

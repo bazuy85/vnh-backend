@@ -109,7 +109,8 @@ async function startShopProfile(zaloId, displayName) {
   await sendText(zaloId,
     `Chào bạn${name}! 👋 Mình là Việc Nhà Hàng.\n\n` +
     `Mình giúp quán F&B tìm nhân viên nhanh — không qua trung gian, tự động lọc theo vị trí và khoảng cách.\n\n` +
-    `Phí đăng tin: **50.000đ/tin**\n\n` +
+    `Phí đăng tin: **50.000đ/vị trí** (tin hiển thị 14 ngày)\n` +
+    `Mở liên lạc ứng viên: **20.000đ/lần**, chỉ trả khi quán muốn liên hệ\n\n` +
     `Đầu tiên, cho mình biết thêm về quán nhé! 📋`
   );
 
@@ -216,7 +217,7 @@ async function completeShopProfile(zaloId) {
       `📍 Địa chỉ: ${session.address}\n` +
       `━━━━━━━━━━━━━━━━\n\n` +
       `Bây giờ bạn có thể đăng tin tuyển dụng!\n\n` +
-      `Gõ **đăng tin** để bắt đầu (phí 50.000đ/tin) ✅`
+      `Gõ **đăng tin** để bắt đầu (phí 50.000đ/vị trí) ✅`
     );
     logger.info('Shop profile completed', { zaloId, shopName: session.shop_name });
   } catch (err) {
@@ -399,7 +400,7 @@ async function confirmJobPost(zaloId, shop) {
     `📋 Kinh nghiệm: ${expText}\n` +
     (session.jp_requirements ? `✍️ Yêu cầu khác: ${session.jp_requirements}\n` : '') +
     `━━━━━━━━━━━━━━━━\n` +
-    `💳 Phí đăng tin: **50.000đ**\n\n` +
+    `💳 Phí đăng tin: **50.000đ** (1 vị trí, hiển thị 14 ngày)\n\n` +
     `Gõ **thanh toán** để tiến hành ZaloPay.\n` +
     `Gõ **hủy** để bỏ.`
   );
