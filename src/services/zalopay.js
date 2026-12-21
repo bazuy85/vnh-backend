@@ -21,9 +21,10 @@ const PRICES = {
   unlock_candidate: 20000, // 1 lần mở liên lạc ứng viên
 };
 
-async function createOrder({ shopId, zaloId, orderType, refId, description }) {
-  const amount = PRICES[orderType];
-  if (!amount) throw new Error(`Unknown orderType: ${orderType}`);
+async function createOrder({ shopId, zaloId, orderType, refId, description, quantity = 1 }) {
+  const unitPrice = PRICES[orderType];
+  if (!unitPrice) throw new Error(`Unknown orderType: ${orderType}`);
+  const amount = unitPrice * quantity;
 
   const app_trans_id = generateTransId();
   const app_time     = Date.now();
@@ -32,8 +33,8 @@ async function createOrder({ shopId, zaloId, orderType, refId, description }) {
   const item = JSON.stringify([{
     itemid: refId || 'vnh_service',
     itemname: description,
-    itemprice: amount,
-    itemquantity: 1,
+    itemprice: unitPrice,
+    itemquantity: quantity,
   }]);
 
   const macData = [
@@ -62,7 +63,7 @@ async function createOrder({ shopId, zaloId, orderType, refId, description }) {
       return null;
     }
     logger.info('ZaloPay order created', { app_trans_id, orderType, amount });
-    return { app_trans_id, order_url: data.order_url, order_token: data.zp_trans_token };
+    return { app_trans_id, amount, order_url: data.order_url, order_token: data.zp_trans_token };
   } catch (err) {
     logger.error('ZaloPay API error', { error: err.message });
     return null;

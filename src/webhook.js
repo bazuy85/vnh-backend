@@ -149,6 +149,16 @@ async function handleIncomingMessage(event) {
 
   logger.info('Incoming message', { zaloId, text: text.substring(0, 50) });
 
+  // Nút bấm sau khi ghép (mời ứng viên, thẻ hồ sơ, hỏi kết quả)
+  if (text.startsWith('cand:')) {
+    return require('./flows/match-flow').handleCandidateAction(zaloId, text);
+  }
+  if (text.startsWith('shop:')) {
+    const { getShopByZaloId } = require('./flows/shop-onboarding');
+    const shop = await getShopByZaloId(zaloId);
+    return require('./flows/match-flow').handleShopAction(zaloId, text, shop);
+  }
+
   // Lệnh đặc biệt — override mọi flow
   const lowerText = text.toLowerCase();
 
@@ -179,14 +189,14 @@ async function handleIncomingMessage(event) {
 
   // Chưa xác định → check DB
   const { data: shop } = await supabase
-    .from('shops').select('id').eq('zalo_id', zaloId).single();
+    .from('shops').select('id').eq('zalo_id', zaloId).maybeSingle();
 
   if (shop) {
     return handleShopMessage(zaloId, text, displayName);
   }
 
   const { data: user } = await supabase
-    .from('users').select('id').eq('zalo_id', zaloId).single();
+    .from('users').select('id').eq('zalo_id', zaloId).maybeSingle();
 
   if (user) {
     return handleUserMessage(zaloId, text, displayName);
