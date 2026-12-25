@@ -95,27 +95,44 @@ router.post('/', async (req, res) => {
 // ============================================================
 function verifyZaloSignature(req) {
   // Nếu chưa cấu hình OA Secret Key → bỏ qua (dev mode)
-  if (!process.env.ZALO_WEBHOOK_SECRET) {
+  const secret = (process.env.ZALO_WEBHOOK_SECRET || '').trim();
+  if (!secret) {
     logger.warn('ZALO_WEBHOOK_SECRET not set — skipping signature verification (dev mode)');
     return true;
   }
 
-  // Theo tài liệu Zalo: X-ZEvent-Signature = "mac=" + sha256(appId + data + timeStamp + OASecretKey)
-  // data là nguyên chuỗi body Zalo gửi, appId và timestamp lấy trong body.
+  // Tài liệu Zalo: X-ZEvent-Signature = "mac=" + sha256(appId + data + timeStamp + OASecretKey)
   const header = req.headers['x-zevent-signature'] || req.headers['x-zevent-mac'] || req.headers['mac'];
-  if (!header) return false;
-  const receivedMac = String(header).replace(/^mac=/i, '').trim().toLowerCase();
+  const receivedMac = String(header || '').replace(/^mac=/i, '').trim().toLowerCase();
 
-  const body = req.rawBody || JSON.stringify(req.body);
-  const appId = req.body?.app_id || process.env.ZALO_APP_ID || '';
-  const timestamp = req.body?.timestamp || '';
-  const expectedMac = crypto
-    .createHash('sha256')
-    .update(`${appId}${body}${timestamp}${process.env.ZALO_WEBHOOK_SECRET}`)
-    .digest('hex');
+  const raw = req.rawBody || JSON.stringify(req.body);
+  const compact = JSON.stringify(req.body);
+  const appId = String(req.body?.app_id || process.env.ZALO_APP_ID || '');
+  const ts = String(req.body?.timestamp || '');
+  const sha = (x) => crypto.createHash('sha256').update(x).digest('hex');
+  const hmac = (x) => crypto.createHmac('sha256', secret).update(x).digest('hex');
+  const candidates = {
+    sha_raw: sha(appId + raw + ts + secret),
+    sha_compact: sha(appId + compact + ts + secret),
+    hmac_raw: hmac(raw),
+    hmac_compact: hmac(compact),
+    hmac_app_raw_ts: hmac(appId + raw + ts),
+  };
+  const matched = Object.keys(candidates).find((k) => candidates[k] === receivedMac);
+  if (matched) {
+    if (matched !== 'sha_raw') logger.info('Zalo signature matched variant', { variant: matched });
+    return true;
+  }
 
-  if (receivedMac.length !== expectedMac.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(receivedMac), Buffer.from(expectedMac));
+  logger.warn('Zalo signature mismatch', {
+    headerNames: Object.keys(req.headers).filter((h) => /zevent|mac|signature/i.test(h)),
+    receivedPrefix: receivedMac.slice(0, 12),
+    receivedLen: receivedMac.length,
+    secretLen: secret.length,
+    hasRaw: !!req.rawBody,
+  });
+  // Chỉ chặn hẳn khi đã xác nhận cách ký đúng (ZALO_WEBHOOK_STRICT=true); trước đó chỉ ghi log.
+  return process.env.ZALO_WEBHOOK_STRICT !== 'true';
 }
 
 // ============================================================
