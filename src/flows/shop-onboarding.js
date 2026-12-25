@@ -16,6 +16,7 @@ const { getSession, updateSession, clearSession } = require('../services/session
 const supabase = require('../db/supabase');
 const logger = require('../utils/logger');
 const C = require('./catalog');
+const geo = require('../services/geo');
 const ui = require('./ui');
 const { PRICES } = require('../services/zalopay');
 
@@ -53,7 +54,7 @@ async function handleShopMessage(zaloId, messageText, displayName) {
 async function getShopByZaloId(zaloId) {
   const { data } = await supabase
     .from('shops')
-    .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id')
+    .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score')
     .eq('zalo_id', zaloId)
     .maybeSingle();
   return data;
@@ -115,7 +116,11 @@ async function processShopProfile(zaloId, text, s) {
         `Em chưa nhận ra quận/huyện trong địa chỉ này 😅\n` +
         `Anh/chị gõ lại giúp em, kèm tên quận nhé. Ví dụ: 88 Tân Mai, P. Tân Mai, Q. Hoàng Mai`);
     }
-    const branches = [...(s.branches || []), { address: text.trim(), district: d.key, ward: C.findWard(text) }];
+    const point = await geo.geocode(text.trim()); // null nếu chưa có khoá Goong/Google
+    const branches = [...(s.branches || []), {
+      address: text.trim(), district: d.key, ward: C.findWard(text),
+      ...(point ? { lat: point.lat, lng: point.lng } : {}),
+    }];
     await updateSession(zaloId, { step: 'p_more_branch', branches });
     return ui.ask(zaloId,
       `📍 Cơ sở ${branches.length}: ${text.trim()} — Q. ${d.label}, Hà Nội ✓\n\nQuán còn cơ sở nào khác không?`,
@@ -178,7 +183,7 @@ async function completeShopProfile(zaloId) {
         contact_name: s.contact_name, contact_phone: s.contact_phone,
         status: 'active', onboarding_completed: true, last_active_at: new Date().toISOString(),
       }, { onConflict: 'zalo_id' })
-      .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id')
+      .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score')
       .single();
     if (shopErr) throw shopErr;
 
@@ -198,6 +203,9 @@ async function completeShopProfile(zaloId) {
 // Flow 2: Tin tuyển nhiều vị trí
 // ============================================================
 async function startJobPost(zaloId, shop) {
+  if (require('../services/trust').isRestricted(shop)) {
+    return sendText(zaloId, 'Điểm uy tín của quán đang dưới mức cho phép nên tạm thời chưa đăng được tin mới. Anh/chị liên hệ Việc Nhà Hàng để được hỗ trợ ạ.');
+  }
   await updateSession(zaloId, { flow: 'shop_post_job', userType: 'shop', shopId: shop.id, positions: [], cur: {}, step: 'j_role' });
   return askRole(zaloId, 1);
 }
@@ -486,6 +494,7 @@ async function handleShopCommands(zaloId, text, shop) {
     await clearSession(zaloId);
     return sendText(zaloId, 'Đã huỷ. Anh/chị gõ "đăng tin" bất cứ lúc nào để bắt đầu lại nhé!');
   }
+  if (await require('./match-flow').resendPendingForShop(zaloId, shop)) return;
   return sendButtons(zaloId, `Chào anh/chị, ${shop.name} cần em hỗ trợ gì ạ?`, [
     { title: '📝 Đăng tin tuyển dụng mới', payload: 'cmd_post_job' },
     { title: '📋 Xem tin đang tuyển',      payload: 'cmd_view_posts' },

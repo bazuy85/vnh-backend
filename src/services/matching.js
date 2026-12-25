@@ -15,28 +15,16 @@ const C = require('../flows/catalog');
 const MIN_SCORE = 50;
 const CANDIDATES_PER_JOB = 5;
 
-function haversineKm(a, b) {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * Math.PI / 180;
-  const dLng = (b.lng - a.lng) * Math.PI / 180;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-}
+const geo = require('./geo');
+const trust = require('./trust');
 
-function userPoints(user) {
-  const keys = (user.districts && user.districts.length) ? user.districts : [user.district].filter(Boolean);
-  return keys.map(C.districtByKey).filter(Boolean);
-}
-function jobPoints(job) {
-  const b = Array.isArray(job.branches) && job.branches.length ? job.branches : [{ district: job.shops?.district }];
-  return b.map(x => C.districtByKey(x.district)).filter(Boolean);
+function jobBranches(job) {
+  return Array.isArray(job.branches) && job.branches.length
+    ? job.branches
+    : (Array.isArray(job.shops?.branches) && job.shops.branches.length ? job.shops.branches : [{ district: job.shops?.district }]);
 }
 function distanceKm(user, job) {
-  const up = userPoints(user), jp = jobPoints(job);
-  if (!up.length || !jp.length) return null;
-  let best = Infinity;
-  for (const u of up) for (const j of jp) best = Math.min(best, u.key === j.key ? 1 : haversineKm(u, j));
-  return Math.round(best * 10) / 10;
+  return geo.distanceBetween(geo.userPoints(user), geo.branchPoints(jobBranches(job)));
 }
 
 function roleMatches(user, job) {
@@ -93,15 +81,15 @@ async function activeCandidates() {
     .from('users').select('*')
     .eq('role', 'candidate').eq('onboarding_completed', true).neq('status', 'inactive');
   if (error) { logger.error('Load candidates failed', { error: error.message }); return []; }
-  return data || [];
+  return (data || []).filter(u => !trust.isRestricted(u));
 }
 async function activeJobs(filter) {
-  let q = supabase.from('job_posts').select('*, shops(id, name, address, district, branches, zalo_id, contact_name, contact_phone)').eq('status', 'active');
+  let q = supabase.from('job_posts').select('*, shops(id, name, address, district, branches, zalo_id, contact_name, contact_phone, trust_score)').eq('status', 'active');
   if (filter?.ids) q = q.in('id', filter.ids);
   const { data, error } = await q;
   if (error) { logger.error('Load jobs failed', { error: error.message }); return []; }
   const now = Date.now();
-  return (data || []).filter(j => !j.expires_at || new Date(j.expires_at).getTime() > now);
+  return (data || []).filter(j => (!j.expires_at || new Date(j.expires_at).getTime() > now) && !trust.isRestricted(j.shops));
 }
 async function existingMatchKeys(jobIds) {
   const { data } = await supabase.from('matches').select('user_id, job_post_id').in('job_post_id', jobIds);
@@ -145,7 +133,7 @@ async function matchNewJobs(jobIds) {
 // Sau khi ứng viên tạo/sửa hồ sơ hoặc chưa được nhận: mời vào vị trí phù hợp nhất
 async function matchCandidate(userId) {
   const { data: user } = await supabase.from('users').select('*').eq('id', userId).single();
-  if (!user) return null;
+  if (!user || trust.isRestricted(user)) return null;
   const jobs = await activeJobs();
   if (!jobs.length) return null;
   const seen = await existingMatchKeys(jobs.map(j => j.id));
@@ -162,4 +150,4 @@ async function matchCandidate(userId) {
   return match;
 }
 
-module.exports = { evaluate, distanceKm, matchNewJobs, matchCandidate, haversineKm };
+module.exports = { evaluate, distanceKm, matchNewJobs, matchCandidate, haversineKm: geo.haversineKm };
