@@ -9,8 +9,11 @@
 //   new_candidate → 671883 "Thông báo ứng viên mới cho quán"
 //                   (ten_quan, vi_tri, ho_ten, ma_gioi_thieu, diem_phu_hop, khoang_cach)
 //   user_result   → 671919 "Xác nhận kết quả ngày 7" (ten_quan, ho_ten, ma_gioi_thieu, ngay_gioi_thieu)
-// Chưa có mẫu duyệt cho: job_invite, shop_result, unlocked, post_expired
-// (chỉ gửi được tin Tư vấn).
+// Gửi duyệt 25/12/2026 (chờ Zalo duyệt 2-3 ngày làm việc; trước khi duyệt, gửi sẽ lỗi và chỉ ghi log):
+//   job_invite    → 690807 (ho_ten, ten_quan, ma_ho_so, vi_tri, khu_vuc, muc_luong)
+//   shop_result   → 690816 (ten_quan, ho_ten, vi_tri, ma_gioi_thieu, ngay_nhan)
+//   unlocked      → 690821 (ten_quan, ho_ten, vi_tri, ma_gioi_thieu, dia_chi)
+//   post_expired  → 690824 (ten_quan, ma_tin, so_vi_tri, ngay_het_han)
 // ============================================================
 const { sendZNS } = require('./zalo');
 const supabase = require('../db/supabase');
@@ -19,11 +22,17 @@ const logger = require('../utils/logger');
 const DEFAULT_TEMPLATE = {
   new_candidate: '671883',
   user_result: '671919',
+  job_invite: '690807',
+  shop_result: '690816',
+  unlocked: '690821',
+  post_expired: '690824',
 };
 
 // Chuỗi tham số ZNS tối đa 30 ký tự
 const cut = (v, n = 30) => String(v ?? '').slice(0, n);
-const refCode = (id) => 'GT' + String(id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+const code = (prefix) => (id) => prefix + String(id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+const refCode = code('GT');
+const today = () => new Date().toLocaleDateString('vi-VN');
 
 // Đổi dữ liệu nội bộ sang đúng tên tham số của mẫu đã duyệt
 const BUILD = {
@@ -33,7 +42,22 @@ const BUILD = {
   }),
   user_result: (d) => ({
     ten_quan: cut(d.ten_quan), ho_ten: cut(d.ten_ung_vien || 'bạn'),
-    ma_gioi_thieu: refCode(d.match_id), ngay_gioi_thieu: cut(d.ngay_gioi_thieu || new Date().toLocaleDateString('vi-VN')),
+    ma_gioi_thieu: refCode(d.match_id), ngay_gioi_thieu: cut(d.ngay_gioi_thieu || today()),
+  }),
+  job_invite: (d) => ({
+    ho_ten: cut(d.ten_ung_vien || 'bạn'), ten_quan: cut(d.ten_quan), ma_ho_so: code('HS')(d.user_id),
+    vi_tri: cut(d.vi_tri), khu_vuc: cut(d.khu_vuc || 'Hà Nội'), muc_luong: cut(d.muc_luong || 'Thoả thuận'),
+  }),
+  shop_result: (d) => ({
+    ten_quan: cut(d.ten_quan), ho_ten: cut(d.ten_ung_vien || 'Ứng viên'), vi_tri: cut(d.vi_tri),
+    ma_gioi_thieu: refCode(d.match_id), ngay_nhan: cut(d.ngay_nhan || today()),
+  }),
+  unlocked: (d) => ({
+    ten_quan: cut(d.ten_quan), ho_ten: cut(d.ten_ung_vien || 'bạn'), vi_tri: cut(d.vi_tri),
+    ma_gioi_thieu: refCode(d.match_id), dia_chi: cut(d.dia_chi || 'Hà Nội', 200),
+  }),
+  post_expired: (d) => ({
+    ten_quan: cut(d.ten_quan), ma_tin: code('TD')(d.group_id), so_vi_tri: cut(d.so_vi_tri), ngay_het_han: cut(d.ngay_het_han || today()),
   }),
 };
 
