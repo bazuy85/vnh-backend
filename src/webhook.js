@@ -131,8 +131,7 @@ function verifyZaloSignature(req) {
     secretLen: secret.length,
     hasRaw: !!req.rawBody,
   });
-  // Chỉ chặn hẳn khi đã xác nhận cách ký đúng (ZALO_WEBHOOK_STRICT=true); trước đó chỉ ghi log.
-  return process.env.ZALO_WEBHOOK_STRICT !== 'true';
+  return false;
 }
 
 // ============================================================
