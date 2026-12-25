@@ -4,17 +4,42 @@
 // theo mẫu đã duyệt. Khi người nhận bấm vào ZNS và nhắn OA, bot gửi lại
 // việc đang chờ (xem match-flow.resendPending*).
 //
-// Mã mẫu ZNS đặt trong biến môi trường (điền sau khi Zalo duyệt):
-//   ZNS_TPL_JOB_INVITE      — mời ứng viên        (ten_ung_vien, vi_tri, ten_quan, khu_vuc, muc_luong)
-//   ZNS_TPL_NEW_CANDIDATE   — báo hồ sơ mới cho quán (ten_quan, vi_tri, so_ho_so)
-//   ZNS_TPL_SHOP_RESULT     — hỏi kết quả chủ quán   (ten_quan, vi_tri, ten_ung_vien)
-//   ZNS_TPL_USER_RESULT     — hỏi kết quả ứng viên   (ten_ung_vien, ten_quan, vi_tri)
-//   ZNS_TPL_UNLOCKED        — quán đã nhận hồ sơ      (ten_ung_vien, ten_quan, vi_tri)
-//   ZNS_TPL_POST_EXPIRED    — tin hết hạn            (ten_quan, so_vi_tri, ngay_het_han)
+// Mẫu ZNS đã được Zalo duyệt (ZBS Account, 23/11/2026). Biến môi trường
+// ZNS_TPL_* ghi đè mã mặc định nếu sau này đăng ký mẫu mới.
+//   new_candidate → 671883 "Thông báo ứng viên mới cho quán"
+//                   (ten_quan, vi_tri, ho_ten, ma_gioi_thieu, diem_phu_hop, khoang_cach)
+//   user_result   → 671919 "Xác nhận kết quả ngày 7" (ten_quan, ho_ten, ma_gioi_thieu, ngay_gioi_thieu)
+// Chưa có mẫu duyệt cho: job_invite, shop_result, unlocked, post_expired
+// (chỉ gửi được tin Tư vấn).
 // ============================================================
 const { sendZNS } = require('./zalo');
 const supabase = require('../db/supabase');
 const logger = require('../utils/logger');
+
+const DEFAULT_TEMPLATE = {
+  new_candidate: '671883',
+  user_result: '671919',
+};
+
+// Chuỗi tham số ZNS tối đa 30 ký tự
+const cut = (v, n = 30) => String(v ?? '').slice(0, n);
+const refCode = (id) => 'GT' + String(id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+
+// Đổi dữ liệu nội bộ sang đúng tên tham số của mẫu đã duyệt
+const BUILD = {
+  new_candidate: (d) => ({
+    ten_quan: cut(d.ten_quan), vi_tri: cut(d.vi_tri), ho_ten: cut(d.ho_ten || 'Ứng viên'),
+    ma_gioi_thieu: refCode(d.match_id), diem_phu_hop: cut(d.diem_phu_hop ?? ''), khoang_cach: cut(d.khoang_cach ?? '—'),
+  }),
+  user_result: (d) => ({
+    ten_quan: cut(d.ten_quan), ho_ten: cut(d.ten_ung_vien || 'bạn'),
+    ma_gioi_thieu: refCode(d.match_id), ngay_gioi_thieu: cut(d.ngay_gioi_thieu || new Date().toLocaleDateString('vi-VN')),
+  }),
+};
+
+function templateFor(zns) {
+  return (zns && (process.env[TEMPLATE_ENV[zns]] || DEFAULT_TEMPLATE[zns])) || null;
+}
 
 const TEMPLATE_ENV = {
   job_invite: 'ZNS_TPL_JOB_INVITE',
@@ -53,24 +78,25 @@ async function deliver({ zaloId, send, zns, data, phone, relatedId, relatedType 
     await send();
     return 'cs';
   } catch (err) {
-    const templateId = zns && process.env[TEMPLATE_ENV[zns]];
+    const templateId = templateFor(zns);
+    const params = BUILD[zns] ? BUILD[zns](data || {}) : (data || {});
     const to = znsPhone(phone);
     if (!templateId || !to) {
       logger.warn('Proactive message not delivered', { zaloId, zns, reason: !templateId ? 'no ZNS template' : 'no phone', error: err.message });
       return 'failed';
     }
     try {
-      const res = await sendZNS(to, templateId, data || {});
-      await logZns({ recipient_zalo_id: String(zaloId), template_id: templateId, template_name: zns, params: data || {},
+      const res = await sendZNS(to, templateId, params);
+      await logZns({ recipient_zalo_id: String(zaloId), template_id: templateId, template_name: zns, params,
         is_fallback_msg: true, status: 'sent', related_id: relatedId || null, related_type: relatedType || null });
       logger.info('Sent ZNS fallback', { zaloId, zns, res: res?.error });
       return 'zns';
     } catch (e) {
-      await logZns({ recipient_zalo_id: String(zaloId), template_id: templateId, template_name: zns, params: data || {},
+      await logZns({ recipient_zalo_id: String(zaloId), template_id: templateId, template_name: zns, params,
         is_fallback_msg: true, status: 'failed', error_message: e.message, related_id: relatedId || null, related_type: relatedType || null });
       return 'failed';
     }
   }
 }
 
-module.exports = { deliver, znsPhone, TEMPLATE_ENV };
+module.exports = { deliver, znsPhone, TEMPLATE_ENV, templateFor, BUILD };

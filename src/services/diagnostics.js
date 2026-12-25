@@ -7,7 +7,7 @@
 const axios = require('axios');
 const logger = require('../utils/logger');
 const { getAccessToken } = require('./zalo');
-const { TEMPLATE_ENV } = require('./notify');
+const { TEMPLATE_ENV, templateFor } = require('./notify');
 
 function configReport() {
   const ep = process.env.ZALOPAY_ENDPOINT || 'https://sb-openapi.zalopay.vn/v2';
@@ -18,7 +18,7 @@ function configReport() {
     goong: set('GOONG_API_KEY'), google_maps: set('GOOGLE_MAPS_API_KEY'),
     claude: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY ? 'set' : 'missing',
     webhook_secret: set('ZALO_WEBHOOK_SECRET'),
-    zns_templates: Object.fromEntries(Object.values(TEMPLATE_ENV).map(k => [k, process.env[k] || 'missing'])),
+    zns_templates: Object.fromEntries(Object.entries(TEMPLATE_ENV).map(([kind, k]) => [kind, templateFor(kind) || 'chưa có mẫu duyệt'])),
   });
 }
 
