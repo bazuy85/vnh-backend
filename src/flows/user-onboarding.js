@@ -10,6 +10,7 @@ const { getSession, updateSession, clearSession } = require('../services/session
 const supabase = require('../db/supabase');
 const logger = require('../utils/logger');
 const C = require('./catalog');
+const geo = require('../services/geo');
 const ui = require('./ui');
 
 const ROLE_OPTIONS = [...C.ROLES, { key: C.ANY_ROLE, label: 'Việc gì cũng được' }];
@@ -95,12 +96,18 @@ async function processOnboardingStep(zaloId, text, s) {
       await updateSession(zaloId, { step: 'q_ward', districts: keys });
       return sendText(zaloId,
         `✅ ${keys.map(k => C.labelOf(C.HN_DISTRICTS, k)).join(', ')}\n\n` +
-        `Nhà bạn ở phường nào? Mình dùng để tính quãng đường đến quán.\n(gõ tên phường, ví dụ: Tương Mai, Giáp Bát — hoặc gõ "bỏ qua")`);
+        `📍 Để tính quãng đường đến quán chính xác, bạn gửi vị trí nhà giúp mình nhé: bấm dấu ➕ (hoặc biểu tượng ghim) trong khung chat → "Vị trí" → gửi.\n\n` +
+        `Không muốn gửi vị trí thì gõ tên phường (ví dụ: Tương Mai, Giáp Bát) hoặc gõ "bỏ qua".`);
     }
     case 'q_ward': {
       const t = C.normalize(text);
-      const ward = t === 'bo qua' ? null : text.trim().replace(/^(phường|phuong|p\.)\s*/i, '');
-      await updateSession(zaloId, { step: 'q_dist', ward });
+      const loc = geo.parseLoc(text);
+      if (loc && !geo.inHanoi(loc.lat, loc.lng)) {
+        return sendText(zaloId, 'Vị trí này nằm ngoài Hà Nội 😅 Bạn gửi lại vị trí nhà ở Hà Nội, hoặc gõ tên phường giúp mình nhé.');
+      }
+      const ward = loc || t === 'bo qua' ? null : text.trim().replace(/^(phường|phuong|p\.)\s*/i, '');
+      if (loc) await sendText(zaloId, '✅ Đã nhận vị trí của bạn. Mình sẽ tính quãng đường đến từng quán theo vị trí này.');
+      await updateSession(zaloId, { step: 'q_dist', ward, lat: loc?.lat ?? null, lng: loc?.lng ?? null });
       return ui.ask(zaloId, '④ Bạn đi làm xa tối đa bao nhiêu?', C.DISTANCES, { prefix: 'dist' });
     }
     case 'q_dist': {
@@ -187,6 +194,8 @@ async function completeOnboarding(zaloId) {
       district: s.districts[0],
       location: s.districts.map(k => C.labelOf(C.HN_DISTRICTS, k)).join(', '),
       ward: s.ward,
+      lat: s.lat ?? null,
+      lng: s.lng ?? null,
       max_distance_km: s.max_distance_km,
       available_shifts: s.available_shifts,
       min_salary: s.min_salary,
@@ -234,6 +243,7 @@ async function handleExistingUser(zaloId, text, user, displayName) {
     return startOnboarding(zaloId, displayName);
   }
   if (t.includes('ket qua') || t.includes('trang thai') || t.includes('tim viec')) return showUserResults(zaloId, user.id);
+  if (await require('./match-flow').resendPendingForUser(zaloId, user)) return;
   return sendButtons(zaloId, 'Hồ sơ của bạn đang hoạt động ✅\n\nBạn muốn:', [
     { title: '📊 Xem việc đã giới thiệu', payload: 'ket qua' },
     { title: '✏️ Sửa hồ sơ',              payload: 'sua ho so' },

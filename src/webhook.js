@@ -67,6 +67,18 @@ router.post('/', async (req, res) => {
       return;
     }
 
+    // --- User gửi vị trí (ứng viên chia sẻ vị trí nhà) ---
+    if (eventName === 'user_send_location') {
+      const loc = require('./services/geo').coordsFromEvent(event);
+      if (loc) {
+        event.message = { ...(event.message || {}), text: `loc:${loc.lat},${loc.lng}` };
+        await handleIncomingMessage(event);
+      } else {
+        logger.warn('Location event without coordinates', { message: event.message });
+      }
+      return;
+    }
+
     // --- Bỏ qua hình ảnh, sticker, file ---
     if (['user_send_image', 'user_send_sticker', 'user_send_file', 'user_send_gif'].includes(eventName)) {
       logger.debug('Non-text event ignored', { eventName });

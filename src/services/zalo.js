@@ -79,6 +79,8 @@ async function sendZNS(zaloPhone, templateId, templateData) {
 try {
 const token = await getAccessToken();
 const res = await axios.post('https://business.openapi.zalo.me/message/template', { phone: zaloPhone, template_id: templateId, template_data: templateData, tracking_id: 'vnh_' + Date.now() }, { headers: { access_token: token } });
+// Zalo tra HTTP 200 ca khi loi - phai kiem tra body
+if (res.data && res.data.error && res.data.error !== 0) throw new Error('ZNS error ' + res.data.error + ': ' + res.data.message);
 logger.info('ZNS sent', { phone: zaloPhone, templateId });
 return res.data;
 } catch (err) {
