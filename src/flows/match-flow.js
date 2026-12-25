@@ -214,7 +214,13 @@ async function sendCandidateCard(ctx) {
   const via = await deliver({
     zaloId: ctx.shop.zalo_id, phone: ctx.shop.contact_phone, zns: 'new_candidate', relatedId: ctx.match.id, relatedType: 'match',
     send: () => sendCardMessages(ctx),
-    data: { ten_quan: ctx.shop.name, vi_tri: ctx.job.role_label || C.roleLabel(ctx.job.role), so_ho_so: '1' },
+    data: {
+      ten_quan: ctx.shop.name, vi_tri: ctx.job.role_label || C.roleLabel(ctx.job.role), match_id: ctx.match.id,
+      // Quán chưa trả phí mở hồ sơ → chỉ gửi chữ cái đầu của tên
+      ho_ten: (() => { const i = (ctx.user?.name || '').trim().split(' ').pop().charAt(0).toUpperCase(); return i ? `Ứng viên ${i}.` : 'Ứng viên'; })(),
+      diem_phu_hop: ctx.match.score != null ? String(ctx.match.score) : '',
+      khoang_cach: ctx.match.distance_km != null ? String(ctx.match.distance_km).replace('.', ',') : '—',
+    },
   });
   if (via === 'failed') logger.error('Send candidate card failed', { matchId: ctx.match.id });
 }
@@ -364,7 +370,8 @@ async function runFollowups() {
         await deliver({
           zaloId: ctx.user.zalo_id, phone: ctx.user.phone, zns: 'user_result', relatedId: tx.id, relatedType: 'unlock',
           send: () => askUserResult(ctx.user.zalo_id, tx.id, ctx.shop?.name),
-          data: { ten_ung_vien: ctx.user.name || 'bạn', ten_quan: ctx.shop?.name || 'Quán', vi_tri: role },
+          data: { ten_ung_vien: ctx.user.name || 'bạn', ten_quan: ctx.shop?.name || 'Quán', vi_tri: role, match_id: tx.match_id,
+            ngay_gioi_thieu: new Date(tx.paid_at || tx.created_at || Date.now()).toLocaleDateString('vi-VN') },
         });
         await supabase.from('unlock_transactions').update({ user_followup_sent: true }).eq('id', tx.id);
       }
