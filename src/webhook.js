@@ -41,7 +41,7 @@ router.post('/', async (req, res) => {
 
     // Xác thực chữ ký (MAC) từ Zalo
     if (!verifyZaloSignature(req)) {
-      logger.warn('Invalid Zalo signature', { headers: req.headers });
+      logger.warn('Invalid Zalo signature', { eventName: req.body?.event_name, hasHeader: !!req.headers['x-zevent-signature'] });
       return;
     }
 
@@ -94,25 +94,28 @@ router.post('/', async (req, res) => {
 // Xác thực chữ ký Zalo
 // ============================================================
 function verifyZaloSignature(req) {
-  // Nếu chưa cấu hình webhook secret → bỏ qua (dev mode)
+  // Nếu chưa cấu hình OA Secret Key → bỏ qua (dev mode)
   if (!process.env.ZALO_WEBHOOK_SECRET) {
     logger.warn('ZALO_WEBHOOK_SECRET not set — skipping signature verification (dev mode)');
     return true;
   }
 
-  const receivedMac = req.headers['x-zevent-mac'] || req.headers['mac'];
-  if (!receivedMac) return false;
+  // Theo tài liệu Zalo: X-ZEvent-Signature = "mac=" + sha256(appId + data + timeStamp + OASecretKey)
+  // data là nguyên chuỗi body Zalo gửi, appId và timestamp lấy trong body.
+  const header = req.headers['x-zevent-signature'] || req.headers['x-zevent-mac'] || req.headers['mac'];
+  if (!header) return false;
+  const receivedMac = String(header).replace(/^mac=/i, '').trim().toLowerCase();
 
-  const body = JSON.stringify(req.body);
+  const body = req.rawBody || JSON.stringify(req.body);
+  const appId = req.body?.app_id || process.env.ZALO_APP_ID || '';
+  const timestamp = req.body?.timestamp || '';
   const expectedMac = crypto
-    .createHmac('sha256', process.env.ZALO_WEBHOOK_SECRET)
-    .update(body)
+    .createHash('sha256')
+    .update(`${appId}${body}${timestamp}${process.env.ZALO_WEBHOOK_SECRET}`)
     .digest('hex');
 
-  return crypto.timingSafeEqual(
-    Buffer.from(receivedMac, 'hex'),
-    Buffer.from(expectedMac, 'hex')
-  );
+  if (receivedMac.length !== expectedMac.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(receivedMac), Buffer.from(expectedMac));
 }
 
 // ============================================================
