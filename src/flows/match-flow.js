@@ -72,6 +72,7 @@ async function inviteCandidate(user, job, match) {
       ten_ung_vien: user.name || 'bạn', vi_tri: job.role_label || C.roleLabel(job.role), ten_quan: job.shops?.name || 'Quán',
       khu_vuc: C.labelOf(C.HN_DISTRICTS, b.district) || 'Hà Nội',
       muc_luong: C.fmtSalary(job.salary_min, job.salary_max, job.salary_unit || 'month'),
+      user_id: user.id,
     },
   });
   if (via === 'failed') logger.error('Invite candidate failed', { userId: user.id, matchId: match.id });
@@ -323,7 +324,8 @@ async function onUnlocked(matchId, txId) {
       send: () => sendText(user.zalo_id,
         `🎉 ${shop.name} đã nhận thông tin của bạn cho vị trí ${role} và sẽ liên hệ với bạn sớm.\n` +
         `Bạn để ý điện thoại giúp mình nhé!`),
-      data: { ten_ung_vien: user.name || 'bạn', ten_quan: shop.name, vi_tri: role },
+      data: { ten_ung_vien: user.name || 'bạn', ten_quan: shop.name, vi_tri: role, match_id: matchId,
+        dia_chi: branchText(nearestBranch(job, user)) || shop.address || 'Hà Nội' },
     });
   }
 }
@@ -362,7 +364,8 @@ async function runFollowups() {
         await deliver({
           zaloId: ctx.shop.zalo_id, phone: ctx.shop.contact_phone, zns: 'shop_result', relatedId: tx.id, relatedType: 'unlock',
           send: () => askShopResult(ctx.shop.zalo_id, tx.id, role),
-          data: { ten_quan: ctx.shop.name, vi_tri: role, ten_ung_vien: ctx.user?.name || 'ứng viên' },
+          data: { ten_quan: ctx.shop.name, vi_tri: role, ten_ung_vien: ctx.user?.name || 'ứng viên', match_id: tx.match_id,
+            ngay_nhan: new Date(tx.paid_at || tx.created_at || Date.now()).toLocaleDateString('vi-VN') },
         });
         await supabase.from('unlock_transactions').update({ shop_followup_sent: true }).eq('id', tx.id);
       }
@@ -522,7 +525,8 @@ async function runExpiry() {
           { title: `Gia hạn — ${vnd(total)}`, payload: `shop:renew:${groupId}` },
           { title: '📝 Đăng tin mới',          payload: 'cmd_post_job' },
         ]),
-      data: { ten_quan: shop.name, so_vi_tri: String(rows.length), ngay_het_han: new Date(rows[0].expires_at).toLocaleDateString('vi-VN') },
+      data: { ten_quan: shop.name, so_vi_tri: String(rows.length), group_id: groupId,
+        ngay_het_han: new Date(rows[0].expires_at).toLocaleDateString('vi-VN') },
     });
   }
 }
