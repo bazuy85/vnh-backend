@@ -106,6 +106,7 @@ app.listen(PORT, () => {
   // Hỏi kết quả sau 2 ngày kể từ khi quán mở liên lạc ứng viên
   const { startFollowupCron } = require('./flows/match-flow');
   startFollowupCron();
+  require('./services/diagnostics').runStartupDiagnostics();
 });
 
 module.exports = app;
