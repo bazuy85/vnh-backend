@@ -180,6 +180,18 @@ async function handleIncomingMessage(event) {
 
   logger.info('Incoming message', { zaloId, text: text.substring(0, 50) });
 
+  // Quyền dữ liệu cá nhân và báo cáo tin — ưu tiên trước mọi flow
+  const privacy = require('./services/privacy');
+  privacy.touch(zaloId);
+  if (text.startsWith('privacy:')) return privacy.handleDeleteAnswer(zaloId, text);
+  if (privacy.isDeleteCommand(text)) {
+    const { getSession: peek } = require('./services/session');
+    const cur = await peek(zaloId);
+    if (cur?.flow === 'privacy_delete') return privacy.handleDeleteAnswer(zaloId, 'privacy:delete:yes');
+    return privacy.askDelete(zaloId);
+  }
+  if (privacy.isReportCommand(text)) return privacy.handleReport(zaloId, text);
+
   // Nút bấm sau khi ghép (mời ứng viên, thẻ hồ sơ, hỏi kết quả)
   if (text.startsWith('cand:')) {
     return require('./flows/match-flow').handleCandidateAction(zaloId, text);
@@ -209,6 +221,8 @@ async function handleIncomingMessage(event) {
   // Xác định user type từ session hoặc DB
   const { getSession } = require('./services/session');
   const session = await getSession(zaloId);
+
+  if (session?.flow === 'privacy_delete') return privacy.handleDeleteAnswer(zaloId, text);
 
   if (session?.userType === 'shop' || session?.flow?.startsWith('shop_')) {
     return handleShopMessage(zaloId, text, displayName);

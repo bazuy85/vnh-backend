@@ -56,7 +56,8 @@ function jobSummary(job, user) {
 // ------------------------------------------------------------
 async function sendInvite(user, job, match, again = false) {
   const km = match.distance_km != null ? ` (cách bạn ~${String(match.distance_km).replace('.', ',')}km)` : '';
-  await sendText(user.zalo_id, `${again ? '🔔 Việc đang chờ bạn trả lời' : '🔔 Có việc phù hợp với bạn'}${km}:\n\n${jobSummary(job, user)}`);
+  await sendText(user.zalo_id, `${again ? '🔔 Việc đang chờ bạn trả lời' : '🔔 Có việc phù hợp với bạn'}${km}:\n\n${jobSummary(job, user)}` +
+    `\n\n⚠️ Thấy tin có dấu hiệu lừa đảo, hoặc quán đòi thu phí của bạn? Gõ "báo cáo".`);
   await sendButtons(user.zalo_id, 'Bạn có muốn ứng tuyển không?', [
     { title: 'Quan tâm, kể thêm đi', payload: `cand:yes:${match.id}` },
     { title: 'Không phù hợp',        payload: `cand:no:${match.id}` },
@@ -119,7 +120,7 @@ function buildQuestions(job, user, match) {
   return q;
 }
 const PART_INTRO = {
-  1: '🎯 PHẦN 1/4 — Xác nhận thông tin\nMình hỏi vài câu để chắc chắn mọi thứ khớp với bạn.',
+  1: '🎯 PHẦN 1/4 — Xác nhận thông tin\nMình hỏi vài câu để chắc chắn mọi thứ khớp với bạn.\n\nℹ️ Câu trả lời của bạn sẽ được AI tóm tắt và chấm sơ bộ để gửi quán. Quán là người quyết định cuối cùng.',
   2: '✅ Phần 1 xong!\n🎯 PHẦN 2/4 — Kinh nghiệm',
   3: '✅ Phần 2 xong!\n🎯 PHẦN 3/4 — Tình huống thực tế',
   4: '✅ Phần 3 xong!\n🎯 PHẦN 4/4 — Cam kết\nCâu cuối cùng thôi!',
@@ -188,7 +189,7 @@ function candidateCard({ match, job, user }) {
   if (a.conditions) lines.push(`ℹ️ ${a.conditions}`);
   const ai = match.interview?.ai;
   if (ai) {
-    lines.push('', `🤖 Phỏng vấn AI: ${String(ai.avg).replace('.', ',')}/5 — ${ai.summary}`);
+    lines.push('', `🤖 Phỏng vấn AI (gợi ý tham khảo, anh/chị là người quyết định): ${String(ai.avg).replace('.', ',')}/5 — ${ai.summary}`);
     lines.push(`   Thái độ ${ai.p1_attitude} · Kinh nghiệm ${ai.p2_experience} · Xử lý tình huống ${ai.p3_situation} · Cam kết ${ai.p4_commitment}`);
     (ai.highlights || []).slice(0, 3).forEach(h => lines.push(`⭐ ${h}`));
     (ai.red_flags || []).slice(0, 2).forEach(f => lines.push(`⚠️ ${f}`));
@@ -544,6 +545,7 @@ function startFollowupCron() {
   const run = () => Promise.resolve()
     .then(runFollowups)
     .then(runExpiry)
+    .then(() => require('../services/privacy').runRetention())
     .catch(err => logger.error('Follow-up cron failed', { error: err.message }));
   run();
   setInterval(run, 60 * 60 * 1000);
