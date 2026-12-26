@@ -240,8 +240,7 @@ function askRole(zaloId, n) {
 }
 
 // Các bước của 1 vị trí, theo thứ tự. Vị trí thứ 2 trở đi hỏi "giống vị trí trước?" sau bước lương.
-// Không hỏi ưu tiên giới tính: Bộ luật Lao động cấm phân biệt đối xử vì giới tính khi tuyển dụng
-const DETAIL_STEPS = ['j_days_off', 'j_extra', 'j_benefits', 'j_exp', 'j_other', 'j_start'];
+const DETAIL_STEPS = ['j_days_off', 'j_extra', 'j_benefits', 'j_exp', 'j_gender', 'j_other', 'j_start'];
 
 async function processJobPost(zaloId, text, s, shop) {
   const cur = s.cur || {};
@@ -268,7 +267,7 @@ async function processJobPost(zaloId, text, s, shop) {
         return askRole(zaloId, n);
       }
       if (C.isDiscriminatory(text)) {
-        return sendText(zaloId, 'Tên vị trí không được kèm yêu cầu về giới tính, tuổi hay ngoại hình ạ. Anh/chị gõ lại tên vị trí giúp em (ví dụ: Lễ tân, Giao hàng).');
+        return sendText(zaloId, 'Tên vị trí không được kèm yêu cầu về ngoại hình ạ. Anh/chị gõ lại tên vị trí giúp em (ví dụ: Lễ tân, Giao hàng). Ưu tiên nam/nữ em sẽ hỏi ở bước sau.');
       }
       await save({ role: 'other', role_label: text.trim() }, null);
       return afterRole(zaloId, branches);
@@ -309,7 +308,7 @@ async function processJobPost(zaloId, text, s, shop) {
     }
     case 'j_hours': {
       if (C.isDiscriminatory(text)) {
-        return sendText(zaloId, 'Phần giờ làm không được kèm yêu cầu về giới tính, tuổi hay ngoại hình ạ. Anh/chị gõ lại giờ làm giúp em (ví dụ: 17h–23h).');
+        return sendText(zaloId, 'Phần giờ làm không được kèm yêu cầu về ngoại hình ạ. Anh/chị gõ lại giờ làm giúp em (ví dụ: 17h–23h).');
       }
       await save({ work_hours: text.trim() }, 'j_sal_unit');
       return ui.ask(zaloId, 'Lương tính theo?', C.SALARY_UNITS, { prefix: 'unit' });
@@ -337,7 +336,7 @@ async function processJobPost(zaloId, text, s, shop) {
       if (k[0] === 'same') {
         const prev = s.positions[s.positions.length - 1];
         const copy = {};
-        for (const f of ['days_off', 'extra_income', 'benefits', 'experience_req', 'other_reqs', 'start_when']) copy[f] = prev[f];
+        for (const f of ['days_off', 'extra_income', 'benefits', 'experience_req', 'gender_pref', 'other_reqs', 'start_when']) copy[f] = prev[f];
         return finishPosition(zaloId, { ...s, cur: { ...cur, ...copy } });
       }
       await save({}, 'j_days_off');
@@ -363,14 +362,15 @@ async function processJobPost(zaloId, text, s, shop) {
       if (!k) return askDetail(zaloId, 'j_exp');
       return nextDetail(zaloId, s, { experience_req: k[0] });
     }
-    case 'j_gender': { // phiên cũ đang dở ở câu ưu tiên giới tính (đã bỏ)
-      await updateSession(zaloId, { step: 'j_other' });
-      return askDetail(zaloId, 'j_other');
+    case 'j_gender': {
+      const k = ui.parse(text, C.GENDER_PREF, { prefix: 'gender' });
+      if (!k) return askDetail(zaloId, 'j_gender');
+      return nextDetail(zaloId, s, { gender_pref: k[0] });
     }
     case 'j_other': {
       if (C.isDiscriminatory(text)) {
         return sendText(zaloId,
-          'Em chưa đăng được yêu cầu về giới tính, tuổi, ngoại hình hay chiều cao ạ, vì pháp luật lao động cấm phân biệt đối xử khi tuyển dụng.\n\nAnh/chị chọn lại yêu cầu khác giúp em (gõ số, hoặc "bỏ qua").');
+          'Em chưa đăng được yêu cầu về ngoại hình, chiều cao ạ. Anh/chị có thể chọn "Ưu tiên nam/nữ" ở câu trước. Mọi ứng viên của Việc Nhà Hàng đều từ 18 tuổi.\n\nAnh/chị chọn lại yêu cầu khác giúp em (gõ số, hoặc "bỏ qua").');
       }
       const k = ui.parse(text, C.OTHER_REQS, { multi: true, optional: true });
       if (!k) return askDetail(zaloId, 'j_other');
@@ -433,6 +433,7 @@ function askDetail(zaloId, step) {
     case 'j_extra':    return ui.ask(zaloId, 'Thu nhập thêm? (chọn nhiều)', C.EXTRA_INCOME, { multi: true, optional: true });
     case 'j_benefits': return ui.ask(zaloId, 'Quyền lợi cho nhân viên? (chọn nhiều — ứng viên rất hay lọc theo mục này)', C.BENEFITS, { multi: true, optional: true });
     case 'j_exp':      return ui.ask(zaloId, 'Yêu cầu kinh nghiệm?', C.EXPERIENCE_REQ, { prefix: 'exp' });
+    case 'j_gender':   return ui.ask(zaloId, 'Ưu tiên giới tính? (dùng để ưu tiên khi xếp hồ sơ)', C.GENDER_PREF, { prefix: 'gender' });
     case 'j_other':    return ui.ask(zaloId, 'Yêu cầu khác? (chọn nhiều)', C.OTHER_REQS, { multi: true, optional: true });
     case 'j_start':    return ui.ask(zaloId, 'Quán cần người từ khi nào?', C.START_WHEN_SHOP, { prefix: 'start' });
   }
@@ -461,6 +462,7 @@ function describePosition(p, i) {
   ];
   if (p.benefits?.length) lines.push(`🎁 ${C.labelsOf(C.BENEFITS, p.benefits)}`);
   const req = [C.labelOf(C.EXPERIENCE_REQ, p.experience_req), ...(p.other_reqs || []).map(k => C.labelOf(C.OTHER_REQS, k))];
+  if (p.gender_pref && p.gender_pref !== 'none') req.push(C.labelOf(C.GENDER_PREF, p.gender_pref));
   lines.push(`📌 ${req.filter(Boolean).join(' · ')} · Cần người: ${C.labelOf(C.START_WHEN_SHOP, p.start_when).toLowerCase()}`);
   return lines.join('\n');
 }
@@ -491,7 +493,7 @@ async function payJobPost(zaloId, s, shop) {
         extra_income: p.extra_income || [], benefits: p.benefits || [],
         experience_req: p.experience_req,
         min_experience_months: (C.EXPERIENCE_REQ.find(e => e.key === p.experience_req) || {}).months || 0,
-        gender_pref: 'none', other_reqs: p.other_reqs || [], start_when: p.start_when,
+        gender_pref: p.gender_pref || 'none', other_reqs: p.other_reqs || [], start_when: p.start_when,
         requirements: C.labelsOf(C.OTHER_REQS, p.other_reqs) || null,
         status: 'pending_payment', payment_status: 'pending',
       }));

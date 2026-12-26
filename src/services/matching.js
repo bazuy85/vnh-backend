@@ -6,8 +6,8 @@
 //   · khoảng cách ≤ "đi xa tối đa" · lương (nới 10%, quy đổi giờ ↔ tháng)
 // Cộng điểm (tối đa 100):
 //   khoảng cách 30 · lương 20 · kinh nghiệm 20 · ngày đi làm 10
-//   · ca khớp 10 · hồ sơ đầy đủ 5 · uy tín 5 (không chấm theo giới tính)
-// Ứng viên 15–17 tuổi: không ghép quán bar, không ghép ca đêm
+//   · ca khớp 10 · giới tính ưu tiên 5 · uy tín 5
+// Chỉ ghép ứng viên từ 18 tuổi
 // ============================================================
 const supabase = require('../db/supabase');
 const logger = require('../utils/logger');
@@ -57,9 +57,8 @@ function isMinor(user) {
 function evaluate(user, job) {
   if (!roleMatches(user, job)) return null;
   if (!employmentMatches(user, job)) return null;
-  const minor = isMinor(user);
-  if (minor && job.shops?.type === 'bar') return null;
-  const shifts = shiftOverlap(user, job).filter(s => !(minor && s === 'dem'));
+  if (isMinor(user)) return null; // chỉ nhận ứng viên từ 18 tuổi
+  const shifts = shiftOverlap(user, job);
   if (job.shifts?.length && !shifts.length) return null;
   const km = distanceKm(user, job);
   if (km != null && user.max_distance_km && km > user.max_distance_km) return null;
@@ -77,7 +76,7 @@ function evaluate(user, job) {
   const jobNeed = { now: 0, this_week: 1, before_tet: 2, date: 2 }[job.start_when] ?? 1;
   b.start = order.indexOf(user.available_from) <= jobNeed ? 10 : 4;
   b.shift = job.shifts?.length ? Math.round(10 * shifts.length / job.shifts.length) : 6;
-  b.profile = 5; // trước đây là điểm ưu tiên giới tính, nay mọi ứng viên như nhau
+  b.gender = !job.gender_pref || job.gender_pref === 'none' || job.gender_pref === user.gender ? 5 : 2;
   b.trust = Math.round(5 * Math.min(100, user.trust_score ?? 100) / 100);
   const total = Object.values(b).reduce((a, v) => a + v, 0);
   return { score: Math.min(100, total), breakdown: b, distance_km: km };
