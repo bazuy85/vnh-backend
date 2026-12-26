@@ -11,6 +11,7 @@ const SITE = 'https://viecnhahang.vn';
 const TEXT = {
   candidate:
     `🔒 Trước khi tạo hồ sơ, bạn đọc giúp mình mấy điều sau nhé:\n\n` +
+    `• Việc Nhà Hàng chỉ nhận ứng viên từ 18 tuổi trở lên.\n` +
     `• Mình sẽ hỏi: vị trí muốn làm, khu vực, vị trí nhà (nếu bạn gửi), ca làm, lương mong muốn, kinh nghiệm, giới tính, năm sinh, số điện thoại và câu trả lời phỏng vấn.\n` +
     `• Mục đích: tìm quán phù hợp và gửi thông báo việc làm cho bạn qua Zalo.\n` +
     `• Quán chỉ thấy bản tóm tắt ẩn danh. Tên đầy đủ và số điện thoại chỉ mở cho quán khi bạn đã đồng ý ứng tuyển và quán chọn liên hệ.\n` +
@@ -21,7 +22,7 @@ const TEXT = {
   shop:
     `🔒 Trước khi bắt đầu, anh/chị đọc giúp em điều khoản ngắn nhé:\n\n` +
     `• Việc Nhà Hàng là nền tảng kết nối, không phải bên tuyển dụng và không bảo đảm quán tuyển được người.\n` +
-    `• Thông tin quán và tin tuyển phải đúng thực tế; không đăng yêu cầu phân biệt giới tính, tuổi, ngoại hình; không thu phí của ứng viên.\n` +
+    `• Thông tin quán và tin tuyển phải đúng thực tế; không đăng yêu cầu về ngoại hình, dân tộc, tôn giáo (ưu tiên nam/nữ chọn ở câu hỏi riêng); không thu phí của ứng viên.\n` +
     `• Thông tin ứng viên sau khi mở chỉ được dùng để liên hệ tuyển dụng, không chia sẻ, bán lại hay dùng để quảng cáo.\n` +
     `• Phí: 50.000đ mỗi vị trí đăng tin, 20.000đ mỗi lần mở liên lạc, thanh toán qua ZaloPay. Hoàn tiền theo chính sách trên website.\n` +
     `• Em lưu tên quán, địa chỉ, người phụ trách và số điện thoại để vận hành dịch vụ. Anh/chị gõ "xoá dữ liệu" để xoá thông tin liên hệ.\n\n` +

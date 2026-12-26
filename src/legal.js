@@ -16,14 +16,14 @@ function terms(o) {
 <li>không bảo đảm Chủ quán tuyển được người, hay Ứng viên được nhận việc hoặc làm việc lâu dài;</li>
 <li>không thu bất kỳ khoản phí nào của Ứng viên.</li></ul>
 <h2>3. Tài khoản và sự đồng ý</h2>
-<p>Người dùng sử dụng dịch vụ qua tài khoản Zalo của mình. Trước khi khai thông tin, người dùng đọc và bấm "Tôi đồng ý" với Điều khoản này, <a href="/quy-che-dang-tin">Quy chế đăng tin</a> (với Chủ quán) và <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>. Người dùng phải đủ 15 tuổi trở lên; Ứng viên dưới 18 tuổi chỉ được giới thiệu việc phù hợp với quy định về lao động chưa thành niên.</p>
+<p>Người dùng sử dụng dịch vụ qua tài khoản Zalo của mình. Trước khi khai thông tin, người dùng đọc và bấm "Tôi đồng ý" với Điều khoản này, <a href="/quy-che-dang-tin">Quy chế đăng tin</a> (với Chủ quán) và <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>. Ứng viên phải đủ 18 tuổi trở lên; Việc Nhà Hàng không nhận hồ sơ của người dưới 18 tuổi.</p>
 <h2>4. Phí dịch vụ và thanh toán</h2>
 <ul><li>Đăng tin tuyển dụng: 50.000đ cho mỗi vị trí trong tin, hiển thị và gợi ý ứng viên trong 14 ngày.</li>
 <li>Mở liên lạc với ứng viên: 20.000đ cho mỗi lần mở, nhận tên đầy đủ và số điện thoại của 1 ứng viên đã đồng ý ứng tuyển.</li></ul>
 <p>Giá niêm yết bằng VNĐ, đã bao gồm thuế (nếu có). Thanh toán qua cổng ZaloPay vào tài khoản của ${o.OWNER}. Giao dịch được xác nhận khi cổng thanh toán báo thành công. ${o.BRAND} không giữ hộ tiền giữa Chủ quán và Ứng viên (tiền cọc, tiền lương…). Hoàn tiền theo <a href="/chinh-sach-hoan-tien">Chính sách hoàn tiền</a>.</p>
 <h2>5. Nghĩa vụ của Chủ quán</h2>
 <ul><li>Cung cấp thông tin quán và tin tuyển dụng đúng sự thật (địa chỉ, mức lương, ca làm, quyền lợi) và tuân thủ <a href="/quy-che-dang-tin">Quy chế đăng tin</a>.</li>
-<li>Không đặt yêu cầu phân biệt đối xử về giới tính, tuổi, ngoại hình, dân tộc, tôn giáo…; không tuyển người dưới 15 tuổi; không giao việc bị cấm với lao động chưa thành niên.</li>
+<li>Không đặt yêu cầu về ngoại hình, dân tộc, tôn giáo, tình trạng hôn nhân…; lựa chọn "ưu tiên nam/nữ" chỉ dùng để xếp thứ tự hồ sơ; không tuyển người dưới 18 tuổi qua Việc Nhà Hàng.</li>
 <li>Không thu phí, tiền cọc, tiền đồng phục hay bất kỳ khoản tiền nào của Ứng viên để được nhận việc.</li>
 <li>Chỉ dùng thông tin Ứng viên đã mở để liên hệ tuyển dụng cho chính quán mình; không chia sẻ, bán lại, đăng công khai hoặc dùng để quảng cáo; xoá thông tin khi không còn nhu cầu tuyển dụng.</li>
 <li>Tự chịu trách nhiệm về việc tuyển dụng, ký hợp đồng, trả lương, bảo hiểm và các nghĩa vụ của người sử dụng lao động theo pháp luật.</li></ul>
@@ -34,7 +34,7 @@ function terms(o) {
 <h2>7. Điểm uy tín</h2>
 <p>Mỗi Chủ quán và Ứng viên có điểm uy tín khởi đầu 100. Điểm bị trừ khi có phản ánh được xác minh về thông tin sai sự thật, không đến hẹn, hoặc vi phạm Điều khoản; được cộng khi tuyển dụng thành công. Tài khoản dưới 50 điểm có thể bị hạn chế đăng tin, mở hồ sơ hoặc nhận lời mời. Người dùng có thể khiếu nại việc trừ điểm qua email ${o.EMAIL}.</p>
 <h2>8. Trí tuệ nhân tạo</h2>
-<p>${o.BRAND} dùng trí tuệ nhân tạo (AI) để tóm tắt và chấm điểm sơ bộ câu trả lời phỏng vấn của Ứng viên. Kết quả AI chỉ mang tính tham khảo, được ghi nhãn rõ khi gửi Chủ quán; Chủ quán là người quyết định. AI không được dùng giới tính, tuổi, ngoại hình hay quê quán để chấm điểm.</p>
+<p>${o.BRAND} dùng trí tuệ nhân tạo (AI) để tóm tắt và chấm điểm sơ bộ câu trả lời phỏng vấn của Ứng viên. Kết quả AI chỉ mang tính tham khảo, được ghi nhãn rõ khi gửi Chủ quán; Chủ quán là người quyết định. AI không dùng giới tính, tuổi, ngoại hình hay quê quán để chấm điểm phỏng vấn.</p>
 <h2>9. Quyền của ${o.BRAND}</h2>
 <p>${o.BRAND} có quyền từ chối đăng, tạm dừng hoặc gỡ tin tuyển dụng; tạm khoá hoặc chấm dứt tài khoản vi phạm Điều khoản hoặc pháp luật. Phí của tin đăng vi phạm không được hoàn. ${o.BRAND} phối hợp với cơ quan nhà nước có thẩm quyền khi được yêu cầu.</p>
 <h2>10. Giới hạn trách nhiệm</h2>
@@ -52,10 +52,10 @@ function postingRules(o) {
 <ul><li>Vị trí làm việc trong nhà hàng, quán ăn, quán cà phê, tiệm bánh tại Hà Nội: phục vụ, order, bán hàng, thu ngân, pha chế, bếp, phụ bếp, rửa bát, tạp vụ, quản lý ca…</li>
 <li>Thông tin bắt buộc đúng sự thật: tên quán, địa chỉ làm việc, mức lương hoặc khoảng lương, hình thức, ca làm, ngày nghỉ, quyền lợi.</li></ul>
 <h2>2. Nội dung bị cấm</h2>
-<ul><li>Yêu cầu hoặc ưu tiên về giới tính, độ tuổi, ngoại hình, chiều cao, cân nặng, dân tộc, tôn giáo, tình trạng hôn nhân, khuyết tật (trừ trường hợp pháp luật cho phép).</li>
+<ul><li>Yêu cầu về ngoại hình, chiều cao, cân nặng, dân tộc, tôn giáo, tình trạng hôn nhân, khuyết tật. Ưu tiên giới tính chỉ được chọn ở câu hỏi riêng của bot và chỉ dùng để xếp thứ tự hồ sơ, không loại ứng viên.</li>
 <li>Thu phí, tiền cọc, tiền đồng phục, tiền đào tạo của ứng viên dưới bất kỳ hình thức nào.</li>
 <li>Việc ngoài ngành F&amp;B hoặc có dấu hiệu trá hình: massage, karaoke, tiếp viên, bán hàng đa cấp, "việc nhẹ lương cao", tuyển cộng tác viên nạp tiền…</li>
-<li>Tuyển người dưới 15 tuổi; giao cho người dưới 18 tuổi làm ca đêm hoặc làm tại quán bar, vũ trường, karaoke và các công việc bị cấm với lao động chưa thành niên.</li>
+<li>Tuyển người dưới 18 tuổi qua Việc Nhà Hàng.</li>
 <li>Thông tin sai lệch về mức lương, địa điểm, chế độ, hoặc mạo danh quán khác.</li></ul>
 <h2>3. Kiểm duyệt và xử lý</h2>
 <ul><li>Hệ thống tự chặn các cụm từ phân biệt đối xử và việc ngoài ngành khi soạn tin.</li>
@@ -101,8 +101,8 @@ function privacy(o) {
 <p>Rút lại sự đồng ý không ảnh hưởng đến việc xử lý đã thực hiện trước đó.</p>
 <h2>9. Bảo mật và sự cố</h2>
 <p>Chúng tôi áp dụng kiểm soát truy cập theo vai trò, mã hoá đường truyền, khoá bí mật lưu riêng trong môi trường máy chủ, và chỉ thu dữ liệu cần thiết. Khi xảy ra sự cố lộ lọt dữ liệu, chúng tôi thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Bộ Công an) trong 72 giờ kể từ khi phát hiện và thông báo cho người bị ảnh hưởng.</p>
-<h2>10. Trẻ em</h2>
-<p>Dịch vụ không dành cho người dưới 15 tuổi. Nếu phát hiện đã thu dữ liệu của người dưới 15 tuổi, chúng tôi xoá ngay.</p></div>`;
+<h2>10. Độ tuổi</h2>
+<p>Dịch vụ chỉ nhận ứng viên từ 18 tuổi. Bot không lưu hồ sơ của người khai năm sinh dưới 18 tuổi; nếu phát hiện đã thu dữ liệu của người dưới 18 tuổi, chúng tôi xoá ngay.</p></div>`;
 }
 
 function refund(o) {

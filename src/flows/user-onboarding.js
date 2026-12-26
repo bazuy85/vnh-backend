@@ -176,15 +176,11 @@ async function processOnboardingStep(zaloId, text, s) {
       const y = parseInt((text.match(/\d{4}/) || [])[0], 10);
       const now = new Date().getFullYear();
       if (!y || y < now - 70 || y > now - 10) return sendText(zaloId, 'Bạn gõ năm sinh giúp mình nhé, ví dụ 2002.');
-      if (now - y < 15) {
+      if (now - y < 18) {
         await clearSession(zaloId);
-        return sendText(zaloId, 'Theo quy định lao động, Việc Nhà Hàng chỉ giới thiệu việc cho bạn từ 15 tuổi trở lên. Mình chưa lưu hồ sơ của bạn. Hẹn gặp lại bạn sau nhé! 🙏');
+        return sendText(zaloId, 'Việc Nhà Hàng hiện chỉ nhận ứng viên từ 18 tuổi trở lên. Mình chưa lưu hồ sơ của bạn. Khi đủ 18 tuổi bạn quay lại nhé! 🙏');
       }
       const patch = { step: 'q_start', birth_year: y };
-      if (now - y < 18 && s.employment_type !== 'part_time') {
-        patch.employment_type = 'part_time';
-        await sendText(zaloId, 'Bạn chưa đủ 18 tuổi nên theo quy định lao động, mình chỉ giới thiệu việc part-time, không có ca đêm và không giới thiệu quán bar cho bạn nhé.');
-      }
       await updateSession(zaloId, patch);
       return ui.ask(zaloId, '⑩ Bạn đi làm được từ khi nào?', C.START_WHEN_USER, { prefix: 'start' });
     }

@@ -228,17 +228,12 @@ function isOutsideHanoi(text) {
 }
 function isNonFnb(text) { const t = normalize(text); return NON_FNB.some(k => t.includes(k)); }
 function mentionsAppearance(text) { const t = normalize(text); return APPEARANCE.some(k => t.includes(k)); }
-// Yêu cầu phân biệt đối xử khi tuyển dụng (giới tính, tuổi, ngoại hình) — Bộ luật Lao động cấm
-const DISCRIMINATION = [
-  'chi tuyen nam', 'chi tuyen nu', 'chi nhan nam', 'chi nhan nu', 'uu tien nam', 'uu tien nu',
-  'tuyen nam', 'tuyen nu', 'nam gioi', 'nu gioi', 'nu tu', 'nam tu', 'nu duoi', 'nam duoi',
-  'duoi 25 tuoi', 'duoi 30 tuoi', 'duoi 35 tuoi', 'khong qua 25', 'khong qua 30', 'khong qua 35',
-  'tuoi tu', 'do tuoi', 'gioi han tuoi', 'tren 18 duoi', 'khong tuyen nguoi', 'khong nhan nguoi',
-];
+// Chặn yêu cầu ngoại hình, dân tộc, tôn giáo trong tin. Giới tính: dùng câu "Ưu tiên giới tính".
+// Tuổi: mọi ứng viên đã từ 18 tuổi (bot không nhận người dưới 18).
+const DISCRIMINATION = ['dan toc', 'ton giao', 'theo dao', 'khong nhan nguoi', 'khong tuyen nguoi'];
 function isDiscriminatory(text) {
   const t = ' ' + normalize(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
-  if (/ (nam|nu) $/.test(t) && t.trim().split(' ').length <= 5) return true; // "Phục vụ nữ"
-  return mentionsAppearance(text) || DISCRIMINATION.some(k => t.includes(' ' + k + ' ') || t.includes(' ' + k));
+  return mentionsAppearance(text) || DISCRIMINATION.some(k => t.includes(' ' + k));
 }
 
 // "88 tan mai, phuong tan mai" → "Tân Mai" (chỉ lấy phần sau "phường/p.")
