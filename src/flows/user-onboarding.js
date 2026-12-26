@@ -12,6 +12,7 @@ const logger = require('../utils/logger');
 const C = require('./catalog');
 const geo = require('../services/geo');
 const ui = require('./ui');
+const consent = require('./consent');
 
 const ROLE_OPTIONS = [...C.ROLES, { key: C.ANY_ROLE, label: 'Việc gì cũng được' }];
 const DISTRICT_OPTIONS = [...C.HN_DISTRICTS.filter(d => d.urban).map(d => ({ key: d.key, label: d.label })),
@@ -34,14 +35,19 @@ async function handleUserMessage(zaloId, messageText, displayName) {
   if (session?.flow === 'user_onboarding') {
     return processOnboardingStep(zaloId, messageText, session);
   }
+  if (session?.flow === 'user_consent') return processExistingConsent(zaloId, messageText, session);
 
   const { data: existingUser } = await supabase
     .from('users')
-    .select('id, onboarding_completed')
+    .select('id, onboarding_completed, consent_at')
     .eq('zalo_id', zaloId)
     .eq('role', 'candidate')
     .maybeSingle();
 
+  if (existingUser?.onboarding_completed && !existingUser.consent_at) {
+    await updateSession(zaloId, { flow: 'user_consent', userType: 'job_seeker', userId: existingUser.id });
+    return consent.ask(zaloId, 'candidate');
+  }
   if (existingUser?.onboarding_completed) return handleExistingUser(zaloId, messageText, existingUser, displayName);
   return startOnboarding(zaloId, displayName);
 }
@@ -50,13 +56,25 @@ async function handleUserMessage(zaloId, messageText, displayName) {
 // Bắt đầu
 // ============================================================
 async function startOnboarding(zaloId, displayName) {
-  await updateSession(zaloId, { flow: 'user_onboarding', userType: 'job_seeker', step: 'q_roles', displayName });
+  await updateSession(zaloId, { flow: 'user_onboarding', userType: 'job_seeker', step: 'q_consent', displayName });
   await sendText(zaloId,
     `Xin chào! Mình là trợ lý của Việc Nhà Hàng 🍽️\n\n` +
     `Mình kết nối bạn với nhà hàng, quán ăn, quán cafe tại Hà Nội — hoàn toàn miễn phí với ứng viên.\n\n` +
     `Bạn chỉ cần bấm chọn, khoảng 2 phút là xong hồ sơ!`);
-  await sendText(zaloId, TRUST_NOTE_USER);
-  return askRoles(zaloId);
+  return consent.ask(zaloId, 'candidate');
+}
+
+// Người dùng cũ (tạo hồ sơ trước khi có bước xin đồng ý)
+async function processExistingConsent(zaloId, text, s) {
+  const ok = consent.parse(text);
+  if (ok === null) return consent.ask(zaloId, 'candidate');
+  await clearSession(zaloId);
+  if (!ok) {
+    await supabase.from('users').update({ status: 'inactive' }).eq('zalo_id', zaloId);
+    return sendText(zaloId, 'Mình đã tạm dừng hồ sơ của bạn và sẽ không gửi việc nữa. Bạn gõ "xoá dữ liệu" nếu muốn xoá hẳn, hoặc "tìm việc" khi muốn dùng lại nhé.');
+  }
+  await supabase.from('users').update({ ...consent.stamp(), status: 'active' }).eq('zalo_id', zaloId);
+  return sendText(zaloId, 'Cảm ơn bạn! Hồ sơ của bạn vẫn đang hoạt động ✅ Bạn nhắn lại yêu cầu của mình nhé.');
 }
 
 const askRoles = zaloId => ui.ask(zaloId, '① Bạn muốn làm vị trí nào?', ROLE_OPTIONS, { multi: true, max: 3 });
@@ -72,6 +90,14 @@ function askSalary(zaloId, employment) {
 // ============================================================
 async function processOnboardingStep(zaloId, text, s) {
   switch (s.step) {
+    case 'q_consent': {
+      const ok = consent.parse(text);
+      if (ok === null) return consent.ask(zaloId, 'candidate');
+      if (!ok) { await clearSession(zaloId); return sendText(zaloId, consent.DECLINED.candidate); }
+      await updateSession(zaloId, { step: 'q_roles', ...consent.stamp() });
+      await sendText(zaloId, TRUST_NOTE_USER);
+      return askRoles(zaloId);
+    }
     case 'q_roles': {
       let k = ui.parse(text, ROLE_OPTIONS, { multi: true, max: 3 });
       if (!k) return askRoles(zaloId);
@@ -107,7 +133,8 @@ async function processOnboardingStep(zaloId, text, s) {
       }
       const ward = loc || t === 'bo qua' ? null : text.trim().replace(/^(phường|phuong|p\.)\s*/i, '');
       if (loc) await sendText(zaloId, '✅ Đã nhận vị trí của bạn. Mình sẽ tính quãng đường đến từng quán theo vị trí này.');
-      await updateSession(zaloId, { step: 'q_dist', ward, lat: loc?.lat ?? null, lng: loc?.lng ?? null });
+      // Chỉ lưu vị trí gần đúng (~1 km), không lưu toạ độ chính xác của nhà ứng viên
+      await updateSession(zaloId, { step: 'q_dist', ward, lat: loc ? geo.coarse(loc.lat) : null, lng: loc ? geo.coarse(loc.lng) : null });
       return ui.ask(zaloId, '④ Bạn đi làm xa tối đa bao nhiêu?', C.DISTANCES, { prefix: 'dist' });
     }
     case 'q_dist': {
@@ -148,11 +175,15 @@ async function processOnboardingStep(zaloId, text, s) {
     case 'q_birth': {
       const y = parseInt((text.match(/\d{4}/) || [])[0], 10);
       const now = new Date().getFullYear();
-      if (!y || y < now - 70 || y > now - 14) return sendText(zaloId, 'Bạn gõ năm sinh giúp mình nhé, ví dụ 2002.');
+      if (!y || y < now - 70 || y > now - 10) return sendText(zaloId, 'Bạn gõ năm sinh giúp mình nhé, ví dụ 2002.');
+      if (now - y < 15) {
+        await clearSession(zaloId);
+        return sendText(zaloId, 'Theo quy định lao động, Việc Nhà Hàng chỉ giới thiệu việc cho bạn từ 15 tuổi trở lên. Mình chưa lưu hồ sơ của bạn. Hẹn gặp lại bạn sau nhé! 🙏');
+      }
       const patch = { step: 'q_start', birth_year: y };
       if (now - y < 18 && s.employment_type !== 'part_time') {
         patch.employment_type = 'part_time';
-        await sendText(zaloId, 'Bạn chưa đủ 18 tuổi nên theo quy định lao động, mình chỉ giới thiệu việc part-time cho bạn nhé.');
+        await sendText(zaloId, 'Bạn chưa đủ 18 tuổi nên theo quy định lao động, mình chỉ giới thiệu việc part-time, không có ca đêm và không giới thiệu quán bar cho bạn nhé.');
       }
       await updateSession(zaloId, patch);
       return ui.ask(zaloId, '⑩ Bạn đi làm được từ khi nào?', C.START_WHEN_USER, { prefix: 'start' });
@@ -194,8 +225,9 @@ async function completeOnboarding(zaloId) {
       district: s.districts[0],
       location: s.districts.map(k => C.labelOf(C.HN_DISTRICTS, k)).join(', '),
       ward: s.ward,
-      lat: s.lat ?? null,
-      lng: s.lng ?? null,
+      lat: s.lat != null ? geo.coarse(s.lat) : null,
+      lng: s.lng != null ? geo.coarse(s.lng) : null,
+      ...(s.consent_at ? { consent_at: s.consent_at, consent_version: s.consent_version } : {}),
       max_distance_km: s.max_distance_km,
       available_shifts: s.available_shifts,
       min_salary: s.min_salary,
@@ -223,7 +255,7 @@ async function completeOnboarding(zaloId) {
       `💰 Lương mong muốn: ${s.min_salary ? 'từ ' + C.fmtSalary(s.min_salary, s.min_salary, s.salary_unit) : 'thoả thuận'}\n` +
       `📌 Kinh nghiệm: ${C.labelOf(C.EXPERIENCE_USER, String(s.experience_months))}\n` +
       `👤 ${C.labelOf(C.GENDER_USER, s.gender)}, sinh năm ${s.birth_year} · Đi làm được: ${C.labelOf(C.START_WHEN_USER, s.available_from).toLowerCase()}\n\n` +
-      `Mình tự động tìm quán phù hợp và sẽ nhắn Zalo cho bạn. Gõ "sửa hồ sơ" nếu cần đổi thông tin nhé! 🎯`);
+      `Mình tự động tìm quán phù hợp và sẽ nhắn Zalo cho bạn. Gõ "sửa hồ sơ" nếu cần đổi thông tin, "xoá dữ liệu" nếu muốn xoá hồ sơ nhé! 🎯`);
     logger.info('User onboarding completed', { zaloId });
 
     const match = await require('../services/matching').matchCandidate(user.id);

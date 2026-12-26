@@ -108,7 +108,11 @@ function distanceBetween(up, jp) {
   return Math.max(0.1, Math.round(best * 10) / 10);
 }
 
+// Làm tròn toạ độ ~1 km: đủ để tính quãng đường, không lộ vị trí nhà chính xác
+const coarse = v => Math.round(parseFloat(v) * 100) / 100;
+
 module.exports = {
+  coarse,
   haversineKm, inHanoi, nearestDistrict, parseLoc, coordsFromEvent,
   geocode, geocodeAvailable, userPoints, branchPoints, distanceBetween,
 };

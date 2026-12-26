@@ -18,6 +18,7 @@ const logger = require('../utils/logger');
 const C = require('./catalog');
 const geo = require('../services/geo');
 const ui = require('./ui');
+const consent = require('./consent');
 const { PRICES } = require('../services/zalopay');
 
 const ROLE_OPTIONS = [...C.ROLES, { key: 'other', label: 'Khác…' }];
@@ -39,6 +40,7 @@ async function handleShopMessage(zaloId, messageText, displayName) {
   const session = await getSession(zaloId);
 
   if (session?.flow === 'shop_profile') return processShopProfile(zaloId, messageText, session);
+  if (session?.flow === 'shop_consent') return processExistingConsent(zaloId, messageText);
 
   if (session?.flow === 'shop_post_job') {
     const shop = await getShopByZaloId(zaloId);
@@ -48,13 +50,17 @@ async function handleShopMessage(zaloId, messageText, displayName) {
 
   const shop = await getShopByZaloId(zaloId);
   if (!shop || !shop.onboarding_completed) return startShopProfile(zaloId, displayName);
+  if (!shop.consent_at) {
+    await updateSession(zaloId, { flow: 'shop_consent', userType: 'shop' });
+    return consent.ask(zaloId, 'shop');
+  }
   return handleShopCommands(zaloId, messageText, shop);
 }
 
 async function getShopByZaloId(zaloId) {
   const { data } = await supabase
     .from('shops')
-    .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score')
+    .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score, consent_at')
     .eq('zalo_id', zaloId)
     .maybeSingle();
   return data;
@@ -74,7 +80,7 @@ function branchShort(b) {
 // Flow 1: Hồ sơ quán (khai 1 lần)
 // ============================================================
 async function startShopProfile(zaloId, displayName) {
-  await updateSession(zaloId, { flow: 'shop_profile', step: 'p_name', displayName, branches: [] });
+  await updateSession(zaloId, { flow: 'shop_profile', step: 'p_consent', displayName, branches: [] });
   await sendText(zaloId,
     `Chào anh/chị! 👋 Mình là trợ lý của Việc Nhà Hàng.\n\n` +
     `Mình giúp quán F&B tại Hà Nội tìm nhân viên nhanh, tự động gợi ý ứng viên ở gần quán.\n\n` +
@@ -82,12 +88,30 @@ async function startShopProfile(zaloId, displayName) {
     `• Mở liên lạc ứng viên: ${fmtVnd(PRICES.unlock_candidate)}/lần, chỉ trả khi quán muốn liên hệ\n\n` +
     `Lần đầu dùng, anh/chị khai thông tin quán 1 lần, các tin sau dùng lại.`
   );
-  await sendText(zaloId, TRUST_NOTE_SHOP);
-  await sendText(zaloId, '① Tên quán / thương hiệu của anh/chị là gì?');
+  return consent.ask(zaloId, 'shop');
+}
+
+// Quán cũ (tạo hồ sơ trước khi có bước xin đồng ý)
+async function processExistingConsent(zaloId, text) {
+  const ok = consent.parse(text);
+  if (ok === null) return consent.ask(zaloId, 'shop');
+  await clearSession(zaloId);
+  if (!ok) return sendText(zaloId, consent.DECLINED.shop);
+  await supabase.from('shops').update(consent.stamp()).eq('zalo_id', zaloId);
+  return sendText(zaloId, 'Cảm ơn anh/chị! Anh/chị nhắn "đăng tin" để tuyển người, hoặc "xem tin" để xem tin đang chạy nhé.');
 }
 
 async function processShopProfile(zaloId, text, s) {
   const step = s.step;
+
+  if (step === 'p_consent') {
+    const ok = consent.parse(text);
+    if (ok === null) return consent.ask(zaloId, 'shop');
+    if (!ok) { await clearSession(zaloId); return sendText(zaloId, consent.DECLINED.shop); }
+    await updateSession(zaloId, { step: 'p_name', ...consent.stamp() });
+    await sendText(zaloId, TRUST_NOTE_SHOP);
+    return sendText(zaloId, '① Tên quán / thương hiệu của anh/chị là gì?');
+  }
 
   if (step === 'p_name') {
     const name = text.trim();
@@ -182,8 +206,9 @@ async function completeShopProfile(zaloId) {
         address: main.address, district: main.district, branches: s.branches,
         contact_name: s.contact_name, contact_phone: s.contact_phone,
         status: 'active', onboarding_completed: true, last_active_at: new Date().toISOString(),
+        ...(s.consent_at ? { consent_at: s.consent_at, consent_version: s.consent_version } : {}),
       }, { onConflict: 'zalo_id' })
-      .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score')
+      .select('id, name, type, address, district, branches, contact_name, contact_phone, onboarding_completed, zalo_id, trust_score, consent_at')
       .single();
     if (shopErr) throw shopErr;
 
@@ -215,7 +240,8 @@ function askRole(zaloId, n) {
 }
 
 // Các bước của 1 vị trí, theo thứ tự. Vị trí thứ 2 trở đi hỏi "giống vị trí trước?" sau bước lương.
-const DETAIL_STEPS = ['j_days_off', 'j_extra', 'j_benefits', 'j_exp', 'j_gender', 'j_other', 'j_start'];
+// Không hỏi ưu tiên giới tính: Bộ luật Lao động cấm phân biệt đối xử vì giới tính khi tuyển dụng
+const DETAIL_STEPS = ['j_days_off', 'j_extra', 'j_benefits', 'j_exp', 'j_other', 'j_start'];
 
 async function processJobPost(zaloId, text, s, shop) {
   const cur = s.cur || {};
@@ -240,6 +266,9 @@ async function processJobPost(zaloId, text, s, shop) {
         await sendText(zaloId,
           'Hiện Việc Nhà Hàng chỉ hỗ trợ vị trí trong nhà hàng, quán ăn, quán cafe (phục vụ, bán hàng, bếp, pha chế, thu ngân, quản lý…). Rất tiếc em chưa đăng được vị trí này ạ.');
         return askRole(zaloId, n);
+      }
+      if (C.isDiscriminatory(text)) {
+        return sendText(zaloId, 'Tên vị trí không được kèm yêu cầu về giới tính, tuổi hay ngoại hình ạ. Anh/chị gõ lại tên vị trí giúp em (ví dụ: Lễ tân, Giao hàng).');
       }
       await save({ role: 'other', role_label: text.trim() }, null);
       return afterRole(zaloId, branches);
@@ -279,6 +308,9 @@ async function processJobPost(zaloId, text, s, shop) {
       return sendText(zaloId, 'Giờ làm cụ thể? (ví dụ: 10h–14h và 17h–22h)');
     }
     case 'j_hours': {
+      if (C.isDiscriminatory(text)) {
+        return sendText(zaloId, 'Phần giờ làm không được kèm yêu cầu về giới tính, tuổi hay ngoại hình ạ. Anh/chị gõ lại giờ làm giúp em (ví dụ: 17h–23h).');
+      }
       await save({ work_hours: text.trim() }, 'j_sal_unit');
       return ui.ask(zaloId, 'Lương tính theo?', C.SALARY_UNITS, { prefix: 'unit' });
     }
@@ -305,7 +337,7 @@ async function processJobPost(zaloId, text, s, shop) {
       if (k[0] === 'same') {
         const prev = s.positions[s.positions.length - 1];
         const copy = {};
-        for (const f of ['days_off', 'extra_income', 'benefits', 'experience_req', 'gender_pref', 'other_reqs', 'start_when']) copy[f] = prev[f];
+        for (const f of ['days_off', 'extra_income', 'benefits', 'experience_req', 'other_reqs', 'start_when']) copy[f] = prev[f];
         return finishPosition(zaloId, { ...s, cur: { ...cur, ...copy } });
       }
       await save({}, 'j_days_off');
@@ -331,15 +363,14 @@ async function processJobPost(zaloId, text, s, shop) {
       if (!k) return askDetail(zaloId, 'j_exp');
       return nextDetail(zaloId, s, { experience_req: k[0] });
     }
-    case 'j_gender': {
-      const k = ui.parse(text, C.GENDER_PREF, { prefix: 'gender' });
-      if (!k) return askDetail(zaloId, 'j_gender');
-      return nextDetail(zaloId, s, { gender_pref: k[0] });
+    case 'j_gender': { // phiên cũ đang dở ở câu ưu tiên giới tính (đã bỏ)
+      await updateSession(zaloId, { step: 'j_other' });
+      return askDetail(zaloId, 'j_other');
     }
     case 'j_other': {
-      if (C.mentionsAppearance(text)) {
+      if (C.isDiscriminatory(text)) {
         return sendText(zaloId,
-          'Em chưa đăng được yêu cầu về ngoại hình, chiều cao ạ. Anh/chị có thể chọn "Ưu tiên nam/nữ" ở câu trước — em dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên khác.\n\nAnh/chị chọn lại yêu cầu khác giúp em (gõ số, hoặc "bỏ qua").');
+          'Em chưa đăng được yêu cầu về giới tính, tuổi, ngoại hình hay chiều cao ạ, vì pháp luật lao động cấm phân biệt đối xử khi tuyển dụng.\n\nAnh/chị chọn lại yêu cầu khác giúp em (gõ số, hoặc "bỏ qua").');
       }
       const k = ui.parse(text, C.OTHER_REQS, { multi: true, optional: true });
       if (!k) return askDetail(zaloId, 'j_other');
@@ -402,7 +433,6 @@ function askDetail(zaloId, step) {
     case 'j_extra':    return ui.ask(zaloId, 'Thu nhập thêm? (chọn nhiều)', C.EXTRA_INCOME, { multi: true, optional: true });
     case 'j_benefits': return ui.ask(zaloId, 'Quyền lợi cho nhân viên? (chọn nhiều — ứng viên rất hay lọc theo mục này)', C.BENEFITS, { multi: true, optional: true });
     case 'j_exp':      return ui.ask(zaloId, 'Yêu cầu kinh nghiệm?', C.EXPERIENCE_REQ, { prefix: 'exp' });
-    case 'j_gender':   return ui.ask(zaloId, 'Ưu tiên giới tính? (chỉ dùng để ưu tiên khi xếp hồ sơ, không loại ứng viên)', C.GENDER_PREF, { prefix: 'gender' });
     case 'j_other':    return ui.ask(zaloId, 'Yêu cầu khác? (chọn nhiều)', C.OTHER_REQS, { multi: true, optional: true });
     case 'j_start':    return ui.ask(zaloId, 'Quán cần người từ khi nào?', C.START_WHEN_SHOP, { prefix: 'start' });
   }
@@ -431,7 +461,6 @@ function describePosition(p, i) {
   ];
   if (p.benefits?.length) lines.push(`🎁 ${C.labelsOf(C.BENEFITS, p.benefits)}`);
   const req = [C.labelOf(C.EXPERIENCE_REQ, p.experience_req), ...(p.other_reqs || []).map(k => C.labelOf(C.OTHER_REQS, k))];
-  if (p.gender_pref && p.gender_pref !== 'none') req.push(C.labelOf(C.GENDER_PREF, p.gender_pref));
   lines.push(`📌 ${req.filter(Boolean).join(' · ')} · Cần người: ${C.labelOf(C.START_WHEN_SHOP, p.start_when).toLowerCase()}`);
   return lines.join('\n');
 }
@@ -462,7 +491,7 @@ async function payJobPost(zaloId, s, shop) {
         extra_income: p.extra_income || [], benefits: p.benefits || [],
         experience_req: p.experience_req,
         min_experience_months: (C.EXPERIENCE_REQ.find(e => e.key === p.experience_req) || {}).months || 0,
-        gender_pref: p.gender_pref, other_reqs: p.other_reqs || [], start_when: p.start_when,
+        gender_pref: 'none', other_reqs: p.other_reqs || [], start_when: p.start_when,
         requirements: C.labelsOf(C.OTHER_REQS, p.other_reqs) || null,
         status: 'pending_payment', payment_status: 'pending',
       }));

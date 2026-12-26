@@ -6,7 +6,10 @@ const ADDRESS = 'TM110 tầng 1 Toà Amber Riverside, số 15 ngõ 622 Minh Khai
 const EMAIL = 'viecnhahanghn@gmail.com';
 const PHONE = '0936311319';
 const OA_URL = 'https://oa.zalo.me/3688200245331976232';
-const UPDATED = '21/12/2026';
+const TAX_ID = process.env.BUSINESS_TAX_ID || '';          // mã số thuế, điền khi có
+const MOIT_URL = process.env.MOIT_NOTICE_URL || '';        // link xác nhận "Đã thông báo Bộ Công Thương"
+const legal = require('./legal');
+const LEGAL = { BRAND, OWNER, ADDRESS, EMAIL, PHONE, TAX_ID };
 
 const PRODUCTS = [
   {
@@ -71,12 +74,12 @@ function layout(title, body, desc) {
 <title>${esc(title)} | ${BRAND}</title><meta name="description" content="${esc(desc || 'Việc Nhà Hàng - kết nối chủ quán ăn với ứng viên làm việc trong ngành nhà hàng, quán ăn tại Hà Nội.')}">
 <style>${CSS}</style></head><body>
 <header><div class="wrap"><nav><a class="brand" href="/"><img src="/assets/logo-mark.png" alt="" style="height:30px;vertical-align:middle;margin-right:8px">${BRAND}</a>
-<a href="/">Trang chủ</a><a href="/bang-gia">Bảng giá</a><a href="/lien-he">Liên hệ</a><a href="/dieu-khoan">Điều khoản</a><a href="/chinh-sach-bao-mat">Bảo mật</a><a href="/chinh-sach-hoan-tien">Hoàn tiền</a></nav></div></header>
+<a href="/">Trang chủ</a><a href="/bang-gia">Bảng giá</a><a href="/lien-he">Liên hệ</a><a href="/dieu-khoan">Điều khoản</a><a href="/quy-che-dang-tin">Quy chế đăng tin</a><a href="/chinh-sach-bao-mat">Bảo mật</a><a href="/chinh-sach-hoan-tien">Hoàn tiền</a></nav></div></header>
 <main class="wrap">${body}</main>
 <footer><div class="wrap"><div class="cols">
-<div><strong>${BRAND}</strong><br>Nền tảng kết nối chủ quán ăn và ứng viên trên Zalo.<br>Chịu trách nhiệm bởi ${OWNER}</div>
+<div><strong>${BRAND}</strong><br>Nền tảng kết nối chủ quán ăn và ứng viên trên Zalo.<br>Chịu trách nhiệm bởi ${OWNER}${TAX_ID ? `<br>Mã số thuế: ${TAX_ID}` : ''}${MOIT_URL ? `<br><a href="${MOIT_URL}" rel="nofollow">Đã thông báo Bộ Công Thương</a>` : ''}</div>
 <div><strong>Chăm sóc khách hàng</strong><br>Địa chỉ: ${ADDRESS}<br>Email: <a href="mailto:${EMAIL}">${EMAIL}</a><br>Điện thoại: <a href="tel:${PHONE}">${PHONE}</a></div>
-<div><strong>Chính sách</strong><br><a href="/dieu-khoan">Điều khoản sử dụng</a><br><a href="/chinh-sach-bao-mat">Chính sách bảo mật</a><br><a href="/chinh-sach-hoan-tien">Chính sách hoàn tiền</a></div>
+<div><strong>Chính sách</strong><br><a href="/dieu-khoan">Điều khoản sử dụng</a><br><a href="/quy-che-dang-tin">Quy chế đăng tin</a><br><a href="/chinh-sach-bao-mat">Chính sách bảo mật</a><br><a href="/chinh-sach-hoan-tien">Chính sách hoàn tiền</a></div>
 </div></div></footer></body></html>`;
 }
 
@@ -105,7 +108,7 @@ const PAGES = {
 <section><h2>Dịch vụ và giá</h2>${productCards()}<p>Tất cả giá tính bằng Việt Nam đồng (VNĐ). Xem chi tiết tại <a href="/bang-gia">Bảng giá</a>.</p></section>`),
 
   '/bang-gia': () => layout('Bảng giá dịch vụ', `
-<section class="hero"><h1>Bảng giá dịch vụ</h1><p>Giá niêm yết bằng Việt Nam đồng (VNĐ), áp dụng cho chủ quán. Ứng viên tìm việc không phải trả phí.</p></section>
+<section class="hero"><h1>Bảng giá dịch vụ</h1><p>Giá niêm yết bằng Việt Nam đồng (VNĐ), đã bao gồm thuế (nếu có), áp dụng cho chủ quán. Ứng viên tìm việc không phải trả phí.</p></section>
 ${productCards()}
 <p>Thanh toán trực tuyến qua cổng thanh toán. Việc hoàn tiền tuân theo <a href="/chinh-sach-hoan-tien">Chính sách hoàn tiền</a>. Cần hỗ trợ, vui lòng xem <a href="/lien-he">Liên hệ</a>.</p>`),
 
@@ -118,28 +121,10 @@ ${productCards()}
 <p><strong>Zalo OA:</strong> <a href="${OA_URL}">${OA_URL}</a></p>
 <p>Chúng tôi phản hồi trong vòng 24 giờ làm việc.</p></div>`),
 
-  '/dieu-khoan': () => layout('Điều khoản sử dụng', `
-<div class="doc"><h1>Điều khoản sử dụng</h1><p>Cập nhật: ${UPDATED}</p>
-<h2>1. Đơn vị cung cấp</h2><p>Dịch vụ ${BRAND} do ${OWNER} chịu trách nhiệm, địa chỉ: ${ADDRESS}.</p>
-<h2>2. Dịch vụ</h2><p>${BRAND} là nền tảng trên Zalo giúp chủ quán đăng tin tuyển dụng và kết nối với ứng viên. ${BRAND} không phải bên tuyển dụng và không bảo đảm kết quả tuyển dụng hay việc làm cụ thể.</p>
-<h2>3. Phí dịch vụ</h2><p>Gói đăng tin tuyển dụng: 50.000đ cho mỗi vị trí tuyển trong tin đăng, hiển thị trong 14 ngày. Mở liên lạc với ứng viên: 20.000đ cho mỗi lần mở. Phí thu của chủ quán, tính bằng VNĐ. Ứng viên sử dụng miễn phí.</p>
-<h2>4. Trách nhiệm của người dùng</h2><p>Người dùng cung cấp thông tin trung thực, chính xác; không đăng nội dung vi phạm pháp luật, lừa đảo hoặc thu phí trái phép từ ứng viên. ${BRAND} có quyền gỡ tin và khoá tài khoản vi phạm.</p>
-<h2>5. Thanh toán</h2><p>Thanh toán qua cổng thanh toán trực tuyến. Giao dịch được xác nhận sau khi cổng thanh toán báo thành công.</p>
-<h2>6. Giải quyết khiếu nại</h2><p>Liên hệ ${EMAIL} hoặc ${PHONE}. Tranh chấp được ưu tiên giải quyết thông qua thương lượng theo pháp luật Việt Nam.</p></div>`),
-
-  '/chinh-sach-bao-mat': () => layout('Chính sách bảo mật', `
-<div class="doc"><h1>Chính sách bảo mật</h1><p>Cập nhật: ${UPDATED}</p>
-<h2>Thông tin thu thập</h2><p>Tên, số điện thoại, mã người dùng Zalo, thông tin hồ sơ ứng viên (vị trí, khu vực) và thông tin tin tuyển dụng của quán.</p>
-<h2>Mục đích sử dụng</h2><p>Gợi ý ứng viên phù hợp, gửi thông báo qua Zalo, xử lý thanh toán và chăm sóc khách hàng.</p>
-<h2>Chia sẻ thông tin</h2><p>Thông tin liên hệ của ứng viên chỉ được chia sẻ cho chủ quán khi chủ quán chọn mở liên lạc. Chúng tôi không bán dữ liệu cho bên thứ ba. Dữ liệu có thể được chia sẻ với đơn vị xử lý thanh toán và theo yêu cầu của cơ quan có thẩm quyền.</p>
-<h2>Bảo mật và quyền của bạn</h2><p>Dữ liệu được lưu trên hạ tầng có kiểm soát truy cập. Bạn có thể yêu cầu xem, sửa hoặc xoá dữ liệu bằng cách liên hệ ${EMAIL}.</p>
-<p>Đơn vị chịu trách nhiệm: ${OWNER}, ${ADDRESS}.</p></div>`),
-
-  '/chinh-sach-hoan-tien': () => layout('Chính sách hoàn tiền', `
-<div class="doc"><h1>Chính sách hoàn tiền</h1><p>Cập nhật: ${UPDATED}</p>
-<h2>Trường hợp được hoàn tiền</h2><ul><li>Thanh toán bị trừ tiền nhưng tin đăng không được kích hoạt.</li><li>Thanh toán trùng cho cùng một dịch vụ.</li><li>Mở liên lạc nhưng không nhận được thông tin liên hệ của ứng viên.</li></ul>
-<h2>Trường hợp không hoàn tiền</h2><p>Tin đăng đã được kích hoạt và hiển thị bình thường; thông tin liên hệ đã được cung cấp đầy đủ; ứng viên không nhận việc hoặc quán không tuyển được người.</p>
-<h2>Cách yêu cầu</h2><p>Gửi email ${EMAIL} hoặc gọi ${PHONE} kèm mã giao dịch trong vòng 7 ngày kể từ ngày thanh toán. Chúng tôi phản hồi trong 3 ngày làm việc và hoàn tiền về phương thức thanh toán ban đầu trong 7 đến 14 ngày làm việc sau khi duyệt.</p></div>`),
+  '/dieu-khoan': () => layout('Điều khoản sử dụng', legal.terms(LEGAL)),
+  '/quy-che-dang-tin': () => layout('Quy chế đăng tin tuyển dụng', legal.postingRules(LEGAL)),
+  '/chinh-sach-bao-mat': () => layout('Chính sách bảo mật', legal.privacy(LEGAL)),
+  '/chinh-sach-hoan-tien': () => layout('Chính sách hoàn tiền', legal.refund(LEGAL)),
 };
 
 const SVG = {
